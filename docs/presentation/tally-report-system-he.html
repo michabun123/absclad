@@ -1,0 +1,404 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<title>דוח טאלי דיגיטלי — סקירת מערכת</title><style>
+@page { size: A4; margin: 16mm 15mm 18mm 15mm;
+  @bottom-center { content: counter(page) " / " counter(pages); font: 9pt 'Segoe UI', Arial, sans-serif; color: #6b7280; }
+  @bottom-left { content: "דצמבר 2026"; font: 8pt 'Segoe UI', Arial, sans-serif; color: #9ca3af; }
+  @bottom-right { content: "דוח טאלי דיגיטלי · סקירת מערכת"; font: 8pt 'Segoe UI', Arial, sans-serif; color: #9ca3af; } }
+@page :first { margin: 0; @bottom-center { content: none } @bottom-left { content: none } @bottom-right { content: none } }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font-family: 'Segoe UI', Arial, sans-serif; font-size: 10.5pt; line-height: 1.55; color: #1f2937; }
+h1, h2, h3, h4 { color: #0b2f6b; line-height: 1.25; margin: 0; }
+h1.part { font-size: 22pt; padding: 0 0 6pt; margin: 0 0 12pt; border-bottom: 3pt solid #0b57d0; break-before: page; }
+h2 { font-size: 14pt; margin: 16pt 0 6pt; }
+h3 { font-size: 12pt; margin: 12pt 0 4pt; color: #0b57d0; }
+p { margin: 0 0 7pt; }
+ul { margin: 0 0 8pt; padding-inline-start: 18pt; }
+li { margin: 0 0 3pt; }
+b, strong { color: #111827; }
+.lead { font-size: 11.5pt; color: #374151; }
+
+/* cover */
+.cover { height: 297mm; width: 210mm; position: relative; color: #fff; overflow: hidden;
+  background: radial-gradient(circle at 85% 10%, #3b82f6 0, transparent 45%), linear-gradient(160deg, #0b57d0 0%, #0842a0 55%, #062e70 100%); }
+.cover .in { position: absolute; inset: 34mm 22mm auto 22mm; }
+.cover .logo { width: 30mm; height: 30mm; border-radius: 7mm; background: #fff; padding: 4mm; box-shadow: 0 6mm 14mm rgba(0,0,0,.25); }
+.cover h1 { color: #fff; font-size: 38pt; margin: 14mm 0 3mm; }
+.cover .sub { font-size: 15pt; opacity: .92; }
+.cover .tag { display: inline-block; margin-top: 10mm; padding: 2.5mm 5mm; border: .4mm solid rgba(255,255,255,.6); border-radius: 20mm; font-size: 10.5pt; }
+.cover .shot { position: absolute; inset-inline: 22mm; bottom: 34mm; border-radius: 4mm; overflow: hidden; box-shadow: 0 8mm 20mm rgba(0,0,0,.35); border: .6mm solid rgba(255,255,255,.4); }
+.cover .shot img { display: block; width: 100%; }
+.cover .meta { position: absolute; inset-inline: 22mm; bottom: 14mm; font-size: 9.5pt; opacity: .85; display: flex; justify-content: space-between; }
+
+/* toc */
+.toc { break-before: page; }
+.toc ol { list-style: none; padding: 0; margin: 8pt 0 0; counter-reset: t; }
+.toc li { display: flex; gap: 8pt; padding: 7pt 0; border-bottom: .3mm dotted #c7cdd8; font-size: 11.5pt; }
+.toc li .n { color: #0b57d0; font-weight: 700; min-width: 22pt; }
+.toc li .d { color: #6b7280; font-size: 9.5pt; margin-inline-start: auto; }
+
+/* boxes */
+.box { border-radius: 3mm; padding: 9pt 11pt; margin: 8pt 0 10pt; break-inside: avoid; }
+.box.blue { background: #eef4ff; border-inline-start: 1.4mm solid #0b57d0; }
+.box.green { background: #ecfdf3; border-inline-start: 1.4mm solid #16a34a; }
+.box.amber { background: #fff8e6; border-inline-start: 1.4mm solid #d97706; }
+.box.gray { background: #f3f4f6; border-inline-start: 1.4mm solid #6b7280; }
+.box h4 { font-size: 10.5pt; margin-bottom: 4pt; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8pt; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7pt; }
+.card { border: .3mm solid #d6dce6; border-radius: 3mm; padding: 8pt 10pt; break-inside: avoid; background: #fff; }
+.card h4 { font-size: 10.5pt; margin-bottom: 3pt; color: #0b2f6b; }
+.card p { font-size: 9.5pt; margin: 0; color: #374151; }
+.kpi { text-align: center; background: #0b57d0; color: #fff; border-radius: 3mm; padding: 8pt; }
+.kpi b { color: #fff; display: block; font-size: 17pt; }
+.kpi span { font-size: 9pt; opacity: .9; }
+
+table.t { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 9.5pt; break-inside: auto; }
+table.t th { background: #0b57d0; color: #fff; text-align: start; padding: 5pt 7pt; font-weight: 600; }
+table.t td { padding: 5pt 7pt; border-bottom: .3mm solid #e5e7eb; vertical-align: top; }
+table.t tr:nth-child(even) td { background: #f8fafc; }
+table.t tr { break-inside: avoid; }
+
+.badge { display: inline-block; padding: 0 6pt; border-radius: 10pt; font-size: 8.5pt; font-weight: 700; white-space: nowrap; }
+.b-ok { background: #dcfce7; color: #166534; }
+.b-cfg { background: #fef3c7; color: #92400e; }
+.b-plan { background: #e0e7ff; color: #3730a3; }
+
+/* screens */
+.screen { margin: 10pt 0 14pt; }
+.screen .head { break-after: avoid; }
+.shotbox, .grid3 { break-inside: avoid; }
+h2, h3 { break-after: avoid; }
+[dir=ltr] { unicode-bidi: isolate; direction: ltr; }
+.screen .head { display: flex; align-items: center; gap: 8pt; margin-bottom: 5pt; }
+.screen .num { background: #0b57d0; color: #fff; font-weight: 700; border-radius: 2mm; padding: 1pt 7pt; font-size: 10pt; }
+.screen .head h3 { margin: 0; }
+.shotbox { border: .3mm solid #cfd6e3; border-radius: 2.5mm; overflow: hidden; background: #f5f7fb; box-shadow: 0 1mm 3mm rgba(15,23,42,.08); }
+.shotbox img { display: block; width: 100%; }
+.cap { font-size: 8.5pt; color: #6b7280; margin: 3pt 0 6pt; }
+.side { display: grid; grid-template-columns: 1.25fr 1fr; gap: 11pt; align-items: start; }
+.side.mobile { grid-template-columns: 0.62fr 1fr; }
+.expl h4 { font-size: 10pt; margin: 6pt 0 2pt; color: #0b57d0; }
+.expl ul { font-size: 9.5pt; }
+.expl p { font-size: 9.8pt; }
+.flow { display: flex; flex-wrap: wrap; gap: 5pt; align-items: center; margin: 6pt 0 10pt; }
+.flow .s { background: #eef4ff; border: .3mm solid #b9cdf5; color: #0b2f6b; border-radius: 2.5mm; padding: 5pt 8pt; font-size: 9.2pt; font-weight: 600; }
+.flow .a { color: #0b57d0; font-weight: 700; }
+
+/* architecture diagram */
+.arch { border: .3mm solid #d6dce6; border-radius: 3mm; padding: 10pt; background: #fbfcfe; break-inside: avoid; }
+.arch .row { display: flex; gap: 8pt; align-items: stretch; justify-content: center; }
+.arch .node { border-radius: 2.5mm; padding: 7pt 9pt; font-size: 9pt; text-align: center; flex: 1; }
+.arch .node b { display: block; font-size: 10pt; margin-bottom: 2pt; }
+.arch .client { background: #e0f2fe; border: .3mm solid #7dd3fc; }
+.arch .edge { background: #ede9fe; border: .3mm solid #c4b5fd; }
+.arch .app { background: #dbeafe; border: .4mm solid #3b82f6; }
+.arch .data { background: #dcfce7; border: .3mm solid #86efac; }
+.arch .ext { background: #fef3c7; border: .3mm solid #fcd34d; }
+.arch .down { text-align: center; color: #0b57d0; font-size: 13pt; line-height: 1; margin: 3pt 0; }
+.arch .lbl { text-align: center; font-size: 8pt; color: #6b7280; margin-top: -2pt; }
+.arch .inner { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5pt; margin-top: 5pt; }
+.arch .inner span { background: #fff; border: .3mm solid #93c5fd; border-radius: 2mm; padding: 3pt; font-size: 8.2pt; }
+.avoid { break-inside: avoid; }
+.pb { break-before: page; }
+</style></head><body>
+<section class="cover"><div class="in">
+  <img class="logo" src="../../src/main/resources/static/icons/icon-512.png">
+  <h1>דוח טאלי דיגיטלי</h1>
+  <div class="sub">ספירה, תיעוד ושיתוף של מטען מכולות במחסן ערובה —<br>מטופס הנייר לדוח דיגיטלי חי ומשותף</div>
+  <div class="tag">סקירת מערכת · ארכיטקטורה · סיור מסך אחר מסך · ערך עסקי</div>
+</div>
+<div class="shot"><img src="img/he/02-main.jpg"></div>
+<div class="meta"><span>גרסה 1.0 · דצמבר 2026</span><span dir="ltr">https://sclad.mnjlabs.com</span></div>
+</section><section class="toc"><h1 class="part" style="break-before:auto">תוכן העניינים</h1>
+<p class="lead">מסמך זה מתאר את מערכת דוח הטאלי הדיגיטלי כפי שהיא פועלת היום. כל צילומי המסך נלקחו מהמערכת האמיתית
+והפועלת (אותה גרסה שרצה בייצור), עם נתוני הדגמה בדויים. כל יכולת מסומנת <span class="badge b-ok">פועל</span>, <span class="badge b-cfg">מוכן, דורש הגדרה</span> או <span class="badge b-plan">מתוכנן</span> כך שתמיד ברור מה
+קיים כבר עכשיו.</p>
+<ol><li><span class="n">1</span><span>סקירת הפרויקט</span><span class="d">מטרה, הבעיות היום, מה חסר, הפתרון, הערך</span></li><li><span class="n">2</span><span>ארכיטקטורה ולוגיקה</span><span class="d">רכיבים, נתונים, כללים עסקיים, תפקידים, תהליכים</span></li><li><span class="n">3</span><span>סיור מפורט במערכת</span><span class="d">24 מסכים אמיתיים לפי מסלול המשתמש</span></li><li><span class="n">4</span><span>ערך עסקי</span><span class="d">יעילות, שקיפות, אמינות, בקרה, בידול</span></li><li><span class="n">5</span><span>סיכום</span><span class="d">יכולות, מצב נוכחי והשלבים הבאים</span></li><li><span class="n">נ</span><span>נספח</span><span class="d">טבלת סטטוס יכולות, מילון מונחים, נתונים טכניים</span></li></ol>
+<div class="box gray"><h4>משמעות התוויות</h4>
+<span class="badge b-ok">פועל</span> היכולת בנויה, נבדקה ורצה בייצור.<br>
+<span class="badge b-cfg">מוכן, דורש הגדרה</span> היכולת בנויה, אך מופעלת רק לאחר הוספת הגדרה (למשל חשבון מייל).<br>
+<span class="badge b-plan">מתוכנן</span> שלב המשך מוצע — עדיין לא קיים במערכת.</div>
+</section>
+<h1 class="part">1. סקירת הפרויקט</h1>
+<h2>1.1 מהי מטרת המערכת?</h2>
+<p class="lead">דוח הטאלי הדיגיטלי מחליף את טופס הנייר <b>TALLY REPORT</b> שבו משתמשים במחסני ערובה (למשל בנמל אשדוד)
+בעת פריקת מכולה (יבוא) או העמסתה (יצוא).</p>
+<p>בזמן הפריקה, הטאליסט עומד ליד המכולה וסופר כל העמסה שהמלגזה מוציאה: כמה אריזות מכל סוג (קרטונים, משטחים, כלובים),
+עם אילו סימנים ומספרים, כמה משטחי מסוף נוצלו, ומה ניזוק או חסר. הספירה הזו היא התיעוד המשפטי והמסחרי של מה שנכנס
+פיזית למחסן או יצא ממנו, והיא משמשת את המחסן, הלקוח, סוכן האונייה והמכס.</p>
+<p>המערכת מאפשרת לטאליסט למלא את אותו טופס בטלפון, בטאבלט או במחשב — בזמן שהמערכת מבצעת את החישובים, שומרת את הדוח
+בענן, נועלת אותו עם סגירת הטאלי, ומפיקה עותק PDF או Word שאפשר לשלוח בוואטסאפ או במייל תוך שניות.</p>
+
+<h2>1.2 אילו בעיות קיימות היום?</h2>
+<div class="grid2">
+  <div class="card"><h4>חישובים ידניים</h4><p>הסכומים לכל שורה, הסה"כ הכללי וספירת המשטחים מחושבים ביד, בדרך כלל בסוף
+  משמרת ארוכה. טעות חיבור אחת משנה את הכמות הרשמית.</p></div>
+  <div class="card"><h4>כתב יד ונייר</h4><p>טפסים נרטבים, נקרעים או הולכים לאיבוד ברציף. כתב יד קשה לקריאה — במיוחד מספרי
+  מכולה וסימונים — מה שמוביל למחלוקות ולבדיקות חוזרות.</p></div>
+  <div class="card"><h4>העברת מידע איטית</h4><p>הלקוח והמשרד רואים את התוצאה רק אחרי שהנייר מגיע, נסרק או מוקלד מחדש.
+  לעיתים קרובות תמונה בוואטסאפ הופכת לעותק "הרשמי".</p></div>
+  <div class="card"><h4>אין סטטוס ואין בקרה</h4><p>אין דרך לדעת אילו טאלים עדיין פתוחים, אילו הסתיימו, והאם טופס שהסתיים
+  שונה לאחר מכן.</p></div>
+  <div class="card"><h4>אין חיפוש ואין היסטוריה</h4><p>מציאת טאלי מהחודש שעבר פירושה חיפוש בקלסרים לפי מספר מכולה,
+  אונייה או לקוח.</p></div>
+  <div class="card"><h4>צוות רב-לשוני</h4><p>טאליסטים ומלגזנים דוברים עברית, רוסית או אנגלית; טופס נייר בשפה אחת מאט
+  אותם.</p></div>
+</div>
+
+<h2>1.3 מה חסר בפתרונות ובתהליכי העבודה הקיימים?</h2>
+<ul>
+  <li><b>מערכות ניהול מחסן (WMS / ERP) כבדות</b>: דורשות הדרכה, עמדות מחשב ופרויקטי אינטגרציה, ואינן משקפות את טופס הטאלי
+  שהטאליסטים והמכס מכירים — שורה אחר שורה, העמסה אחר העמסה.</li>
+  <li><b>כלי טפסים כלליים</b> (גיליונות, מחוללי טפסים) לא מבינים "העמסה": אי אפשר להוסיף "העמסה של 15" בלחיצה אחת, להוסיף
+  עמודות אוטומטית או לנעול את הטופס אחרי סגירה.</li>
+  <li><b>תמונה של נייר</b> אינה נתונים: אי אפשר לחפש בה, לסכם אותה או לבדוק את תקינותה.</li>
+  <li><b>אין מקור אמת אחד</b>: הנייר, הסריקה, קובץ האקסל שהוקלד והתמונה בוואטסאפ יכולים להיות שונים זה מזה.</li>
+</ul>
+
+<h2>1.4 איך המערכת שלנו פותרת את הבעיות?</h2>
+<table class="t"><thead><tr><th>בעיה</th><th>הפתרון במערכת</th><th>סטטוס</th></tr></thead><tbody><tr><td>חישובים ידניים</td><td>כל סכום שורה, הסה"כ הכללי, מספר ההעמסות ומספר המשטחים מחושבים בזמן אמת תוך כדי ספירה.</td><td><span class="badge b-ok">פועל</span></td></tr><tr><td>ספירה איטית</td><td>לחיצה על תא ריק מוסיפה העמסה מלאה (ברירת מחדל 15). כפתור <b>+</b> מוסיף את ההעמסה הבאה; <b>− / +</b> משנים את הכמות ליחידה (למשל 25).</td><td><span class="badge b-ok">פועל</span></td></tr><tr><td>כתב יד</td><td>שדות מוקלדים, רשימות קבועות לסוג אריזה ולגודל מכולה, מספר מכולה חובה ונבדק.</td><td><span class="badge b-ok">פועל</span></td></tr><tr><td>נייר שאבד</td><td>הדוחות נשמרים בשרת (ענן AWS, מסד נתונים PostgreSQL) ונגישים מכל מכשיר.</td><td><span class="badge b-ok">פועל</span></td></tr><tr><td>שינויים אחרי סגירה</td><td>"סגירת טאלי" נועלת את הדוח לצמיתות; השרת דוחה כל שינוי או מחיקה מאוחרים.</td><td><span class="badge b-ok">פועל</span></td></tr><tr><td>העברה איטית</td><td>עותקי PDF ו-Word במבנה טופס הנייר; כפתורי וואטסאפ ומייל ישירות בדוח.</td><td><span class="badge b-ok">פועל</span></td></tr><tr><td>אין תמונת מצב</td><td>רשימה עם חיפוש של כל הדוחות, עם סטטוס (טיוטה / סגור) וכיוון (יבוא / יצוא).</td><td><span class="badge b-ok">פועל</span></td></tr><tr><td>כמה שפות</td><td>עברית, אנגלית ורוסית, החלפה בכל רגע בלחיצה על דגל; מימין לשמאל בעברית.</td><td><span class="badge b-ok">פועל</span></td></tr><tr><td>קליטה חלשה ברציף</td><td>מותקנת כמו אפליקציה; נפתחת ומציגה דוחות שמורים גם בלי רשת. שמירה דורשת חיבור.</td><td><span class="badge b-ok">פועל</span></td></tr></tbody></table>
+
+<h2>1.5 איזה ערך המערכת מספקת?</h2>
+<div class="grid3">
+  <div class="kpi"><b>0</b><span>חישובים ידניים — כל הסכומים אוטומטיים</span></div>
+  <div class="kpi"><b>לחיצה אחת</b><span>לכל העמסה במקום לכתוב מספר</span></div>
+  <div class="kpi"><b>שניות</b><span>מסגירת הטאלי ועד שליחת ה-PDF</span></div>
+</div>
+<ul style="margin-top:8pt">
+  <li><b>לטאליסט:</b> ספירה מהירה יותר, פחות טעויות, בלי חישובים בסוף משמרת, עבודה בשפה שלו.</li>
+  <li><b>למנהל המחסן:</b> רואה כל טאלי פתוח וסגור, מי ביצע ומתי — מכל מקום.</li>
+  <li><b>ללקוח ולסוכן:</b> מקבלים PDF נקי וקריא מיד בסיום הפריקה.</li>
+  <li><b>לארגון:</b> תיעוד אמין ונעול שאפשר לחפש ולהציג למכס או במחלוקת.</li>
+</ul>
+
+<h1 class="part">2. ארכיטקטורה ולוגיקה של המערכת</h1>
+<h2>2.1 איך המערכת עובדת — בפסקה אחת</h2>
+<p>הטאליסט פותח את המערכת בדפדפן (או באייקון האפליקציה המותקנת) בטלפון, בטאבלט או במחשב ונכנס עם שם משתמש וסיסמה.
+המסך הוא הגרסה הדיגיטלית של טופס הטאלי. כל שינוי נשמר על המסך ונשלח לשרת כשהטאליסט לוחץ <b>שמירה</b>, מייצא, משתף או
+סוגר את הטאלי. השרת בודק את הנתונים, שומר אותם במסד הנתונים ומחזיר את הדוח השמור. בלחיצה על <b>סגירת טאלי</b> השרת משלים
+פרטי סגירה חסרים ונועל את הדוח. קבצי הייצוא (PDF / Word) מופקים בשרת, בשפת המסך.</p>
+
+<h2>2.2 הרכיבים העיקריים והקשר ביניהם</h2>
+
+<div class="arch">
+  <div class="row">
+    <div class="node client"><b>טלפון</b>הטאליסט ברציף</div>
+    <div class="node client"><b>טאבלט</b>אזור המלגזות / משרד</div>
+    <div class="node client"><b>מחשב</b>משרד המחסן</div>
+  </div>
+  <div class="down">▼</div><div class="lbl">HTTPS (מוצפן) · אפליקציית ווב שניתן להתקין (PWA)</div>
+  <div class="row"><div class="node edge"><b>AWS Application Load Balancer</b>תעודת אבטחה ל-sclad.mnjlabs.com · הפניה מ-HTTP ל-HTTPS</div></div>
+  <div class="down">▼</div>
+  <div class="row"><div class="node app"><b>שרת דוח הטאלי (Java 21 · Spring Boot 3) על AWS ECS Fargate</b>קונטיינר אחד, עם בדיקות תקינות והפעלה מחדש אוטומטית<div class="inner"><span>כניסה והרשאות</span><span>ממשק דוחות טאלי</span><span>כללים עסקיים ובדיקות</span><span>הפקת PDF / Word</span><span>ניהול משתמשים</span><span>תרגום עברית / אנגלית / רוסית</span><span>שליחת מייל (אופציונלי)</span><span>בריאות ולוגים</span></div></div></div>
+  <div class="down">▼</div>
+  <div class="row">
+    <div class="node data"><b>PostgreSQL על AWS RDS</b>דוחות, שורות, הערות, משתמשים</div>
+    <div class="node data"><b>AWS Secrets Manager</b>סיסמאות מסד הנתונים והמנהל</div>
+    <div class="node data"><b>AWS CloudWatch</b>לוגים של המערכת, 30 יום</div>
+    <div class="node ext"><b>מייל / וואטסאפ</b>מהמכשיר; שליחה מהשרת — אופציונלי</div>
+  </div>
+</div>
+<div class="grid2" style="margin-top:8pt">
+  <div class="card"><h4>צד לקוח (מה שהמשתמש רואה)</h4><p>עמוד ווב אחד בעיצוב Material Design 3, כתוב ב-HTML, CSS
+  ו-JavaScript. זוהי אפליקציית PWA: ניתן להתקין אותה במסך הבית, היא נפתחת במסך מלא, ושומרת את האפליקציה ואת הדוחות האחרונים
+  לשימוש גם בלי רשת.</p></div>
+  <div class="card"><h4>צד שרת</h4><p>אפליקציית Java 21 / Spring Boot 3 שמספקת ממשק REST תחת <span dir="ltr">/api/v1</span>.
+  בשרת נמצאים כל הכללים העסקיים, האבטחה, בדיקות התקינות, תרגום ההודעות ומנוע ההפקה של PDF ו-Word (OpenPDF ו-Apache POI,
+  עם גופן שתומך בעברית, רוסית ואנגלית).</p></div>
+  <div class="card"><h4>מסד נתונים</h4><p>PostgreSQL על AWS RDS. מבנה הטבלאות נוצר ומשודרג אוטומטית בעזרת גרסאות
+  מסודרות (Flyway), כך שכל גרסה חדשה מוצאת את מסד הנתונים במבנה הנכון.</p></div>
+  <div class="card"><h4>אירוח בענן</h4><p>AWS: קונטיינר על ECS Fargate מאחורי Load Balancer משותף, תעודת HTTPS מ-AWS
+  Certificate Manager, סודות ב-Secrets Manager ולוגים ב-CloudWatch. כתובת: <b dir="ltr">https://sclad.mnjlabs.com</b>.</p></div>
+</div>
+
+<h2>2.3 מודל הנתונים</h2>
+<table class="t"><thead><tr><th>ישות</th><th>מה היא מכילה</th></tr></thead><tbody><tr><td><b>דוח טאלי</b></td><td>כיוון (יבוא / יצוא), דף x מתוך y, אונייה, מנהל עבודה, מספר וגודל מכולה, מחסנאי, לקוח, מלגזנים, סגר 1–2, פועלים, מצהר, גוש, תאריך פריקה, שעות התחלה וסיום, חתימה, שם ותאריך הסגירה, ארבע בדיקות כן/לא, סטטוס (טיוטה / סגור), מי יצר ומי עדכן לאחרונה.</td></tr><tr><td><b>שורת אריזה</b> (עד 15)</td><td>מספר שורה, סוג אריזה (CASE / PAL / CAGE), סימנים ומספרים, כמות ליחידה, רשימת ההעמסות (10 עמודות כברירת מחדל, עד 40), משטחי מסוף / כלובים. הסה"כ לשורה מחושב.</td></tr><tr><td><b>הערה</b> (עד 50)</td><td>מספר סידורי, הערת נזק, הערת כמות.</td></tr><tr><td><b>משתמש</b></td><td>שם משתמש, שם מלא, תפקיד (מנהל / טאליסט), פעיל או לא, סיסמה (נשמרת רק כגיבוב מאובטח).</td></tr></tbody></table>
+
+<h2>2.4 לוגיקה וכללים עסקיים</h2>
+<ul>
+  <li><b>ספירה אוטומטית.</b> לחיצה על תא ספירה ריק מכניסה אליו את "הכמות ליחידה" של השורה (15 אם לא שונתה). כפתור
+  <b>+</b> בסוף השורה ממלא את התא הריק הבא. כששורה כלשהי מגיעה לעמודה האחרונה נפתחת עמודה חדשה אוטומטית, עד 40. סוג
+  האריזה והכמות מתמלאים בברירת מחדל בלחיצה הראשונה.</li>
+  <li><b>סכומים אוטומטיים.</b> סה"כ לשורה = סכום ההעמסות שלה; סה"כ כללי; מספר העמסות; סה"כ משטחים / כלובים; מספר שורות
+  בשימוש. הכול מתעדכן בכל שינוי ומוצג בלוח הסיכום בראש המסך.</li>
+  <li><b>פרטים אוטומטיים.</b> דוח חדש מקבל את תאריך היום, דף 1 מתוך 1, ואת המשתמש המחובר כמחסנאי. שעת ההתחלה נרשמת
+  כשנספרת ההעמסה הראשונה.</li>
+  <li><b>בדיקות תקינות (בשרת, לא רק במסך).</b> מספר מכולה חובה (עד 20 תווים); מספר דף לא יכול לעלות על מספר הדפים; מספרי
+  שורה 1–15 וללא כפילות; רק סוגי אריזה מוגדרים; ספירות לא שליליות; כתובות מייל תקינות.</li>
+  <li><b>סגירת טאלי.</b> אפשרית רק כשיש בדוח לפחות שורת אריזה אחת. שדות סגירה ריקים מתמלאים: שעת סיום = עכשיו, שם הסוגר
+  והחתימה = המשתמש המחובר, תאריך = היום. הסטטוס הופך ל<b>סגור</b>.</li>
+  <li><b>נעילה אחרי סגירה.</b> דוח סגור אינו ניתן לעריכה או למחיקה — השרת דוחה את הבקשה גם אם מישהו מנסה לעקוף את המסך.
+  דוח סגור עדיין ניתן לצפייה, להדפסה, לייצוא ולשיתוף.</li>
+  <li><b>מחיקה</b> אפשרית רק לטיוטות, לאחר אישור.</li>
+  <li><b>מעקב.</b> כל דוח שומר מי יצר אותו ומי שינה אותו לאחרונה; לוג השרת רושם כניסות, כניסות שנכשלו, יצירה, עדכון,
+  סגירה ומחיקה — עם משתמש ושעה.</li>
+</ul>
+
+<h2>2.5 תפקידים והרשאות</h2>
+<table class="t"><thead><tr><th>פעולה</th><th>טאליסט</th><th>מנהל</th></tr></thead><tbody><tr><td>כניסה, החלפת שפה, התקנת האפליקציה</td><td>✔</td><td>✔</td></tr><tr><td>צפייה וחיפוש בכל הדוחות</td><td>✔</td><td>✔</td></tr><tr><td>יצירה ועריכה של טיוטות</td><td>✔</td><td>✔</td></tr><tr><td>סגירת טאלי (נעילה)</td><td>✔</td><td>✔</td></tr><tr><td>מחיקת טיוטה</td><td>✔</td><td>✔</td></tr><tr><td>ייצוא PDF / Word, הדפסה, שיתוף בוואטסאפ / מייל</td><td>✔</td><td>✔</td></tr><tr><td>עריכה או מחיקה של דוח סגור</td><td>✘ (לאף אחד)</td><td>✘ (לאף אחד)</td></tr><tr><td>ניהול משתמשים: הוספה, שינוי תפקיד, השבתה, איפוס סיסמה</td><td>✘</td><td>✔</td></tr><tr><td>פתיחת תיעוד ה-API הטכני (Swagger)</td><td>✘</td><td>✔</td></tr></tbody></table>
+<div class="box blue"><h4>אבטחה בקצרה</h4>
+סיסמאות נשמרות רק כגיבוב BCrypt. החיבור נשמר בעוגייה מאובטחת שאינה נגישה לסקריפטים; כל שינוי מוגן מפני זיוף בקשות
+(CSRF). מנהל אינו יכול להשבית או להוריד את עצמו מתפקיד, כך שתמיד נשאר לפחות מנהל אחד פעיל. כל התעבורה ב-HTTPS.</div>
+
+<h2>2.6 תהליכי עבודה עיקריים</h2>
+<h3>טאלי יבוא / יצוא — מהמכולה ועד הלקוח</h3>
+<div class="flow"><span class="s">כניסה</span><span class="a">➜</span><span class="s">דוח חדש</span><span class="a">➜</span><span class="s">פרטי משלוח</span><span class="a">➜</span><span class="s">ספירת העמסות (לחיצה / +)</span><span class="a">➜</span><span class="s">הערות</span><span class="a">➜</span><span class="s">שמירה</span><span class="a">➜</span><span class="s">סגירת טאלי</span><span class="a">➜</span><span class="s">PDF / וואטסאפ / מייל</span></div>
+<h3>מחזור החיים של דוח</h3>
+<div class="flow"><span class="s">טיוטה — ניתנת לעריכה ולמחיקה</span><span class="a">➜</span><span class="s">סגירת טאלי (לפחות שורה אחת)</span><span class="a">➜</span><span class="s">סגור — נעול, צפייה / ייצוא / שיתוף בלבד</span></div>
+<h3>ניהול משתמשים</h3>
+<div class="flow"><span class="s">מנהל</span><span class="a">➜</span><span class="s">תפריט משתמש ← משתמשים</span><span class="a">➜</span><span class="s">הוספת משתמש / שינוי תפקיד</span><span class="a">➜</span><span class="s">השבתה או איפוס סיסמה</span></div>
+<h1 class="part">3. סיור מפורט במערכת</h1>
+<p class="lead">המסכים מוצגים לפי הסדר שבו טאליסט פוגש אותם במשמרת אמיתית: כניסה, איתור או יצירת דוח, מילוי, ספירה, סגירה
+ושליחה — ואחריהם מסכי המנהל, עבודה בלי רשת ותצוגת הטלפון.</p>
+<div class="flow"><span class="s">כניסה</span><span class="a">➜</span><span class="s">מסך ראשי</span><span class="a">➜</span><span class="s">רשימת דוחות</span><span class="a">➜</span><span class="s">דוח חדש</span><span class="a">➜</span><span class="s">פרטים וספירה</span><span class="a">➜</span><span class="s">סגירה</span><span class="a">➜</span><span class="s">ייצוא ושיתוף</span><span class="a">➜</span><span class="s">ניהול</span><span class="a">➜</span><span class="s">טלפון</span></div><div class="screen"><div class="head"><span class="num">1</span><h3>מסך הכניסה</h3></div><div class="side"><div><div class="shotbox"><img src="img/he/01-login.jpg"></div></div><div class="expl">
+<p><b>מטרה:</b> כניסה רק למשתמשים מוכרים. <span class="badge b-ok">פועל</span></p>
+<h4>מה המשתמש יכול לעשות</h4>
+<ul><li>להזין שם משתמש וסיסמה וללחוץ <b>כניסה</b>.</li>
+<li>לבחור שפה בדגלים שבתחתית (עברית, אנגלית, רוסית) עוד לפני הכניסה.</li></ul>
+<h4>ערך</h4>
+<p>כל דוח מקושר לאדם אמיתי. החיבור נשמר במכשיר, כך שהטאליסט נכנס פעם אחת במשמרת.</p></div></div></div><div class="screen"><div class="head"><span class="num">2</span><h3>שם משתמש או סיסמה שגויים</h3></div><div class="side mobile"><div><div class="shotbox"><img src="img/he/23-loginerr.jpg"></div></div><div class="expl">
+<p>סיסמה שגויה מציגה הודעה ברורה בשפה שנבחרה, בלי לחשוף איזה משני הפרטים שגוי. <span class="badge b-ok">פועל</span></p>
+<p>ניסיונות כושלים נרשמים בלוג השרת עם שם המשתמש והכתובת, כך שמנהל יכול לזהות ניסיונות חוזרים.</p></div></div></div><div class="screen"><div class="head"><span class="num">3</span><h3>המסך הראשי — טופס הטאלי הדיגיטלי</h3></div><div class="shotbox"><img src="img/he/02-main.jpg"></div><div class="expl">
+<p><b>מטרה:</b> מסך העבודה של הטאליסט. הוא משקף את טופס ה-TALLY REPORT מהנייר, כך שאין צורך בהדרכה מחדש. <span class="badge b-ok">פועל</span></p>
+<h4>אזורי המסך</h4>
+<ul><li><b>הסרגל העליון:</b> תפריט (רשימת דוחות), שם המערכת, תג הסטטוס ("טיוטה ‎#5"), דגל השפה, מסך מלא, הדפסה ותפריט
+המשתמש.</li>
+<li><b>רשימת הדוחות</b> (בצד): כל הדוחות, החדשים קודם, עם חיפוש.</li>
+<li><b>לוח הסיכום:</b> מספר המכולה, הכיוון, האונייה, הלקוח וסכומים חיים.</li>
+<li><b>כרטיסי הטופס:</b> פרטי משלוח, כמות אריזה, הערות, סיום וסגירה.</li>
+<li><b>סרגל הפעולות</b> (תמיד גלוי בתחתית): מחיקה, PDF, Word, וואטסאפ, מייל, סגירת טאלי, שמירה.</li></ul></div></div><div class="screen"><div class="head"><span class="num">4</span><h3>רשימת הדוחות</h3></div><div class="side mobile"><div><div class="shotbox"><img src="img/he/09-drawer.jpg"></div></div><div class="expl">
+<p><b>מטרה:</b> למצוא כל דוח במהירות. <span class="badge b-ok">פועל</span></p>
+<ul><li>כפתור <b>דוח חדש</b> למעלה.</li>
+<li>כל דוח מציג מספר מכולה, תווית <b>טיוטה</b> (כחול) או <b>סגור</b> (ירוק), סמל כיוון (↙ יבוא, ↗ יצוא), אונייה,
+לקוח ותאריך.</li>
+<li>לחיצה על דוח פותחת אותו בטופס.</li></ul>
+<h4>ערך</h4><p>המנהל רואה במבט אחד אילו טאלים עדיין פתוחים ואילו הסתיימו.</p></div></div></div><div class="screen"><div class="head"><span class="num">5</span><h3>תוצאות חיפוש</h3></div><div class="side mobile"><div><div class="shotbox"><img src="img/he/19-search.jpg"></div></div><div class="expl">
+<p>הקלדה בשדה החיפוש מסננת את הרשימה לפי <b>מספר מכולה, אונייה או לקוח</b>. כאן "ZIM" מוצא את טיוטת היצוא באוניית
+ZIM SHANGHAI ואת היצוא הסגור באוניית ZIM HAIFA. <span class="badge b-ok">פועל</span></p>
+<p>בלי חיפוש בקלסרים: כל טאלי מהעבר נמצא תוך שניות.</p></div></div></div><div class="screen"><div class="head"><span class="num">6</span><h3>דוח חדש — ממולא אוטומטית</h3></div><div class="shotbox"><img src="img/he/10-new.jpg"></div><div class="expl">
+<p><b>מטרה:</b> לפתוח טאלי למכולה חדשה עם מינימום הקלדה. <span class="badge b-ok">פועל</span></p>
+<ul><li>הכיוון הוא <b>יבוא</b> כברירת מחדל (לחיצה אחת למעבר ליצוא).</li>
+<li><b>דף 1 / 1</b>, <b>תאריך הפריקה</b> של היום והמשתמש המחובר <b>כמחסנאי</b> — כבר ממולאים.</li>
+<li>שעת ההתחלה נרשמת אוטומטית כשנספרת ההעמסה הראשונה.</li></ul></div></div><div class="screen"><div class="head"><span class="num">7</span><h3>לוח הסיכום — סכומים בזמן אמת</h3></div><div class="shotbox"><img src="img/he/03-hero.jpg"></div><div class="expl">
+<p>בראש הדוח מוצגים תמיד מספר המכולה, הכיוון, האונייה, הלקוח, גודל המכולה והתאריך, וארבעה נתונים חיים:
+<b>סה"כ אריזות</b> (297), <b>העמסות</b> (19), <b>משטחים / כלובים</b> (18) ו<b>שורות</b> (3). הם מתעדכנים ברגע שנוספת
+העמסה או מתוקן מספר. <span class="badge b-ok">פועל</span></p>
+<p><b>ערך:</b> הטאליסט והמנהל רואים את התוצאה תוך כדי ספירה, ולא אחרי חישוב על הנייר.</p></div></div><div class="screen"><div class="head"><span class="num">8</span><h3>פרטי משלוח</h3></div><div class="shotbox"><img src="img/he/04-shipment.jpg"></div><div class="expl">
+<p><b>מטרה:</b> החלק העליון של טופס הנייר. <span class="badge b-ok">פועל</span></p>
+<ul><li>מתג <b>יבוא / יצוא</b> ו<b>דף x / y</b>.</li>
+<li>אונייה, מנהל עבודה, <b>מספר מכולה (חובה)</b>, מחסנאי, גודל מכולה (‎20', 40', 40' HC, 45'), לקוח, מלגזנים, סגר 1,
+סגר 2, פועלים, מצהר, גוש, תאריך פריקה.</li>
+<li>קודים כמו מספר מכולה, סגרים ומצהר מוקלדים תמיד משמאל לימין, גם במסך העברי.</li></ul></div></div><div class="screen"><div class="head"><span class="num">9</span><h3>כמות אריזה — הלב של המערכת</h3></div><div class="shotbox"><img src="img/he/05-lines.jpg"></div><div class="expl">
+<p><b>מטרה:</b> לספור כל העמסה שיוצאת מהמכולה (או נכנסת אליה). <span class="badge b-ok">פועל</span></p>
+<h4>איך הטאליסט עובד</h4>
+<ul><li>בוחר <b>סוג אריזה</b> (CASE / PAL / CAGE) ומקליד <b>סימנים ומספרים</b>.</li>
+<li><b>הכמות ליחידה</b> מתחילה ב-15. כפתורי <b>−</b> ו-<b>+</b> משנים אותה (לחיצה ארוכה משנה מהר), למשל 25 בשורה 2.</li>
+<li><b>לחיצה על תא ריק</b> ← התא מתמלא בכמות ליחידה. <b>לחיצה על + בסוף השורה</b> ← נוספת ההעמסה הבאה. אפשר תמיד לתקן
+תא בהקלדה (שורה 2, העמסה אחרונה = 20).</li>
+<li>העמודות מתחילות ב-10 כמו בטופס הנייר ו<b>נפתחות אוטומטית</b> כששורה מתמלאת (כאן 13 עמודות, עד 40).</li>
+<li><b>סה"כ</b> לכל שורה ו<b>משטחי מסוף / כלובים</b> לכל שורה; השורה התחתונה מציגה את הסכומים הכלליים (297 / 18).</li>
+<li>עד 15 שורות בדוח, כמו בטופס הנייר.</li></ul>
+<h4>ערך</h4><p>מכולה שלמה נספרת בלחיצות במקום בכתב יד, והסכומים תמיד נכונים.</p></div></div><div class="screen"><div class="head"><span class="num">10</span><h3>הערות</h3></div><div class="shotbox"><img src="img/he/06-remarks.jpg"></div><div class="expl">
+<p><b>מטרה:</b> לתעד נזקים והפרשי כמות, בדיוק במקום שבו הם מופיעים בטופס הנייר. <span class="badge b-ok">פועל</span></p>
+<ul><li>שתי עמודות: <b>הערות נזק</b> ו<b>הערות כמות</b>, עם מספר סידורי.</li>
+<li><b>הוסף שורה</b> מוסיף שורות; ✕ מוחק שורה.</li></ul>
+<p>ההערות מופיעות בעותקי ה-PDF וה-Word ומגנות על המחסן בתביעה.</p></div></div><div class="screen"><div class="head"><span class="num">11</span><h3>סיום וסגירה</h3></div><div class="shotbox"><img src="img/he/07-closing.jpg"></div><div class="expl">
+<p><b>מטרה:</b> החלק התחתון של טופס הנייר. <span class="badge b-ok">פועל</span></p>
+<ul><li>שעת התחלה, שעת סיום, חתימה, שם הסוגר, תאריך.</li>
+<li>ארבע בדיקות כן / לא: <b>בוצע ניקיון</b>, <b>הוסרו מדבקות חומ"ס</b>, <b>משקל</b>, <b>מיון</b>.</li>
+<li>שדות שנשארו ריקים מתמלאים אוטומטית בעת סגירת הטאלי.</li></ul></div></div><div class="screen"><div class="head"><span class="num">12</span><h3>סרגל הפעולות</h3></div><div class="shotbox"><img src="img/he/08-actions.jpg"></div><div class="expl">
+<p>תמיד גלוי בתחתית המסך, כך שהטאליסט לא צריך לגלול כדי לשמור. <span class="badge b-ok">פועל</span></p>
+<table class="t"><thead><tr><th>כפתור</th><th>מה הוא עושה</th></tr></thead><tbody><tr><td><b>שמירה</b></td><td>שולח את הדוח לשרת; הודעה קצרה מאשרת "הדוח נשמר".</td></tr><tr><td><b>סגירת טאלי</b></td><td>מבקש אישור, שומר, ואז נועל את הדוח (ראו מסך 14).</td></tr><tr><td><b>PDF</b> / <b>Word</b></td><td>שומר ומוריד את הדוח כקובץ PDF או כקובץ Word הניתן לעריכה.</td></tr><tr><td><b>וואטסאפ</b> / <b>מייל</b></td><td>בטלפון: פותח את תפריט השיתוף עם ה-PDF מצורף. במחשב: מוריד את ה-PDF ופותח את וואטסאפ ווב / תוכנת המייל עם סיכום.</td></tr><tr><td><b>מחיקה</b></td><td>מוחק טיוטה לאחר אישור (מוסתר בדוח סגור).</td></tr></tbody></table></div></div><div class="screen"><div class="head"><span class="num">13</span><h3>בדיקת תקינות — טעויות נתפסות מיד</h3></div><div class="shotbox"><img src="img/he/11-validation.jpg"></div><div class="expl">
+<p>שמירת דוח בלי מספר מכולה מסמנת את השדה באדום ומציגה "יש למלא מס' מכולה". אותם כללים נבדקים שוב בשרת, כך שנתונים
+שגויים לא נכנסים למסד הנתונים מאף מכשיר. <span class="badge b-ok">פועל</span></p>
+<p>צילום המסך מראה גם את הספירה האוטומטית: לחיצה אחת על התא הראשון בשורה 1 מילאה <b>15</b>, קבעה סוג אריזה <b>CASE</b>,
+רשמה את שעת ההתחלה ועדכנה את הסכומים.</p></div></div><div class="screen"><div class="head"><span class="num">14</span><h3>דוח סגור — נעול</h3></div><div class="shotbox"><img src="img/he/12-closed-top.jpg"></div><div class="expl">
+<p>אחרי <b>סגירת טאלי</b> תג הסטטוס הופך לירוק (<b>סגור</b>), כל השדות לקריאה בלבד, וכפתורי השמירה, הסגירה והמחיקה
+נעלמים. עדיין אפשר לצפות, להדפיס, לייצא ולשתף. <span class="badge b-ok">פועל</span></p>
+<p><b>ערך:</b> הטאלי הסגור הוא התיעוד הסופי והאמין — אף אחד לא יכול לשנות אותו מאוחר יותר, גם לא דרך ה-API.</p></div></div><div class="screen"><div class="head"><span class="num">15</span><h3>דוח סגור — פרטי הסגירה הושלמו אוטומטית</h3></div><div class="shotbox"><img src="img/he/13-closed-closing.jpg"></div><div class="expl">
+<p>שעת הסיום, החתימה, שם הסוגר והתאריך הושלמו על ידי המערכת בעת הסגירה; בדיקות הכן / לא מראות מה בוצע. נשארים רק כפתורי
+הייצוא והשיתוף. <span class="badge b-ok">פועל</span></p></div></div><div class="screen"><div class="head"><span class="num">16</span><h3>ייצוא PDF — העותק הרשמי</h3></div><div class="shotbox"><img src="img/he/out-pdf-closed.jpg"></div><div class="expl">
+<p>עמוד A4 לרוחב במבנה טופס הנייר: פס כותרת כחול עם סטטוס ומספר דף, טבלת פרטים, טבלת אריזות עם סכומים, הערות, פרטי סגירה
+ושורת תחתית עם שעת ההפקה והמשתמש שהפיק. <span class="badge b-ok">פועל</span></p>
+<ul><li>מופק בשפת המסך (עברית מימין לשמאל, אנגלית ורוסית משמאל לימין).</li>
+<li>שם קובץ ברור: <span dir="ltr">tally-CSNU6620194-2.pdf</span>.</li></ul></div></div><div class="screen"><div class="head"><span class="num">17</span><h3>ייצוא Word — עותק לעריכה</h3></div><div class="shotbox"><img src="img/he/out-word-draft.jpg"></div><div class="expl">
+<p>אותו תוכן כקובץ Word ‏(‎.docx) הניתן לעריכה, ללקוחות או למשרדים שצריכים להוסיף הערות משלהם. מוצג כאן כפי ש-Microsoft
+Word מציג אותו. <span class="badge b-ok">פועל</span></p>
+<p class="cap">מגבלה ידועה: ב-Word שורת התחתית עוברת לעמוד שני; קובץ ה-PDF תמיד נכנס בעמוד אחד.</p></div></div><div class="screen"><div class="head"><span class="num">18</span><h3>שליחה במייל מהשרת</h3></div><div class="side mobile"><div><div class="shotbox"><img src="img/he/17-mail.jpg"></div></div><div class="expl">
+<p>כשבשרת מוגדר חשבון מייל, כפתור <b>מייל</b> פותח את החלון הזה: נמענים (כמה, מופרדים בפסיק), הודעה אופציונלית, ובחירה
+בין PDF ל-Word. השרת שולח את הקובץ כקובץ מצורף. <span class="badge b-cfg">מוכן, דורש הגדרה</span></p>
+<p>עד שיוגדר חשבון מייל (למשל Amazon SES), כפתור המייל משתמש באפליקציית המייל של המכשיר — וזה כבר עובד היום.</p></div></div></div><div class="screen"><div class="head"><span class="num">19</span><h3>תפריט השפה</h3></div><div class="side mobile"><div><div class="shotbox"><img src="img/he/14-lang.jpg"></div></div><div class="expl">
+<p>הדגל בסרגל העליון פותח את תפריט השפה: <b>עברית, אנגלית, רוסית</b>. כל הממשק, כיוון הדף (מימין לשמאל / משמאל לימין),
+הודעות השרת וקבצי הייצוא מתחלפים מיד. הבחירה נשמרת במכשיר. <span class="badge b-ok">פועל</span></p></div></div></div><div class="screen"><div class="head"><span class="num">20</span><h3>תפריט המשתמש — מנהל</h3></div><div class="side mobile"><div><div class="shotbox"><img src="img/he/15-usermenu.jpg"></div></div><div class="expl">
+<p>מציג מי מחובר ובאיזה תפקיד. <b>מנהל</b> רואה גם <b>משתמשים</b>. <b>התנתקות</b> מסיימת את החיבור ומוחקת את הדוחות
+השמורים מהמכשיר. <span class="badge b-ok">פועל</span></p></div></div></div><div class="screen"><div class="head"><span class="num">21</span><h3>תפריט המשתמש — טאליסט</h3></div><div class="side mobile"><div><div class="shotbox"><img src="img/he/24-clerk.jpg"></div></div><div class="expl">
+<p><b>טאליסט</b> רואה רק את שמו ואת ההתנתקות — ניהול משתמשים לא מוצע לו, וגם השרת דוחה אותו עבור תפקיד זה. <span class="badge b-ok">פועל</span></p></div></div></div><div class="screen"><div class="head"><span class="num">22</span><h3>ניהול משתמשים (מנהל בלבד)</h3></div><div class="shotbox"><img src="img/he/16-users.jpg"></div><div class="expl">
+<p><b>מטרה:</b> לשלוט במי שמשתמש במערכת. <span class="badge b-ok">פועל</span></p>
+<ul><li>רשימת משתמשים: שם משתמש, שם מלא, תפקיד (מנהל / טאליסט) ומתג פעיל.</li>
+<li>שינוי תפקיד, השבתת משתמש שעזב (כאן "משה פרץ"), או הקלדת <b>סיסמה חדשה</b> ושמירת השורה.</li>
+<li>טופס <b>הוספת משתמש</b> בתחתית (סיסמה של 8 תווים לפחות).</li>
+<li>הגנה: מנהל אינו יכול להשבית את עצמו או להוריד את עצמו מתפקיד.</li></ul></div></div><div class="screen"><div class="head"><span class="num">23</span><h3>עבודה בלי רשת</h3></div><div class="shotbox"><img src="img/he/18-offline.jpg"></div><div class="expl">
+<p>כשהחיבור נופל מופיעה הודעה: "אין חיבור לרשת — מוצגים נתונים שמורים. שמירה תתאפשר כשהחיבור יחזור." האפליקציה עצמה
+והדוחות שכבר נפתחו ממשיכים לעבוד לקריאה. <span class="badge b-ok">פועל</span></p>
+<p class="cap">עריכה בלי רשת עם העלאה אוטומטית בהמשך — שלב המשך מוצע <span class="badge b-plan">מתוכנן</span>.</p></div></div><div class="screen"><div class="head"><span class="num">24</span><h3>בטלפון</h3></div>
+<div class="grid3"><div class="shotbox"><img src="img/he/20-mobile-top.jpg"></div>
+<div class="shotbox"><img src="img/he/21-mobile-list.jpg"></div>
+<div class="shotbox"><img src="img/he/22-mobile-lines.jpg"></div></div>
+<div class="expl" style="margin-top:6pt"><p>אותה מערכת מתאימה את עצמה למסך הטלפון <span class="badge b-ok">פועל</span>:</p>
+<ul><li><b>מימין:</b> לוח הסיכום והשדות אחד מתחת לשני; סרגל הפעולות מציג PDF, Word, וואטסאפ ומייל בשורה אחת מעל השמירה.</li>
+<li><b>באמצע:</b> רשימת הדוחות נפתחת מכפתור התפריט.</li>
+<li><b>משמאל:</b> טבלת הספירה נגללת לצדדים; כפתורי − / + והוספת העמסה גדולים מספיק לעבודה עם כפפות.</li>
+<li>ניתן <b>להתקין</b> את המערכת במסך הבית ולפתוח אותה במסך מלא כמו אפליקציה רגילה.</li></ul></div></div><h2>3.1 הקשר בין המסכים</h2>
+<table class="t"><thead><tr><th>מאיפה</th><th>פעולה</th><th>לאן</th></tr></thead><tbody><tr><td>מסך הכניסה</td><td>שם משתמש וסיסמה נכונים</td><td>המסך הראשי עם הדוח החדש ביותר</td></tr><tr><td>רשימת הדוחות</td><td>לחיצה על דוח / דוח חדש</td><td>הטופס (טיוטה או סגור)</td></tr><tr><td>כמות אריזה</td><td>לחיצה על תא / + / − +</td><td>הסכומים ולוח הסיכום מתעדכנים</td></tr><tr><td>סרגל הפעולות</td><td>שמירה</td><td>השרת שומר את הדוח; הרשימה מתרעננת</td></tr><tr><td>סרגל הפעולות</td><td>סגירת טאלי</td><td>דוח סגור לקריאה בלבד</td></tr><tr><td>סרגל הפעולות</td><td>PDF / Word / וואטסאפ / מייל</td><td>הורדת קובץ או תפריט שיתוף</td></tr><tr><td>תפריט המשתמש</td><td>משתמשים (מנהל)</td><td>חלון ניהול המשתמשים</td></tr><tr><td>הסרגל העליון</td><td>דגל</td><td>כל המערכת בשפה אחרת</td></tr></tbody></table>
+<h1 class="part">4. ערך עסקי</h1>
+<h2>4.1 איך המערכת משפרת את תהליך העבודה</h2>
+<table class="t"><thead><tr><th>שלב</th><th>לפני (נייר)</th><th>עם דוח הטאלי הדיגיטלי</th></tr></thead><tbody><tr><td>פתיחת טאלי</td><td>למצוא טופס ריק, להעתיק את הכותרת ביד</td><td>דוח חדש עם תאריך, דף ומחסנאי ממולאים</td></tr><tr><td>ספירת העמסות</td><td>לכתוב כל מספר</td><td>לחיצה אחת לכל העמסה; עמודות נפתחות לבד</td></tr><tr><td>סכומים</td><td>חישוב ידני בסוף</td><td>מחושבים בזמן אמת, תמיד נכונים</td></tr><tr><td>נזק / חוסר</td><td>טקסט חופשי במשבצת קטנה</td><td>שורות הערה ייעודיות שמופיעות בכל עותק</td></tr><tr><td>סיום</td><td>לחתום ולהביא את הנייר למשרד</td><td>סגירת טאלי: נעול, חתום בשם המשתמש, עם חותמת זמן</td></tr><tr><td>שליחה ללקוח</td><td>סריקה / צילום / הקלדה</td><td>PDF או Word, בוואטסאפ או במייל, תוך שניות</td></tr><tr><td>איתור בעתיד</td><td>חיפוש בקלסרים</td><td>חיפוש לפי מכולה, אונייה או לקוח</td></tr></tbody></table>
+<h2>4.2 היתרונות העיקריים</h2>
+<div class="grid2">
+  <div class="card"><h4>יעילות</h4><p>פחות כתיבה, בלי חישובים, בלי הקלדה חוזרת ובלי סריקה. המשרד מקבל את התוצאה ברגע
+  סגירת הטאלי.</p></div>
+  <div class="card"><h4>דיוק</h4><p>סכומים אוטומטיים, רשימות קבועות ובדיקות תקינות בשרת מונעים את הטעויות הנפוצות: חישוב
+  שגוי, מספרים לא קריאים ומספרי מכולה חסרים.</p></div>
+  <div class="card"><h4>שקיפות</h4><p>כל דוח מציג את הסטטוס שלו, מי יצר ומי שינה לאחרונה, ומתי נסגר. המנהל רואה טאלים
+  פתוחים וסגורים ברשימה אחת.</p></div>
+  <div class="card"><h4>אמינות</h4><p>הנתונים נשמרים במסד נתונים מנוהל בענן — לא על מכשיר אחד או דף נייר אחד. השירות נבדק
+  ומופעל מחדש אוטומטית.</p></div>
+  <div class="card"><h4>בקרה</h4><p>טאלי סגור אינו ניתן לשינוי או למחיקה; רק מנהלים מנהלים משתמשים; משתמשים מושבתים אינם
+  יכולים להיכנס.</p></div>
+  <div class="card"><h4>נגישות</h4><p>שלוש שפות, טלפון / טאבלט / מחשב, ניתן להתקנה, קריא גם בלי רשת, כפתורים גדולים
+  למגע.</p></div>
+</div>
+<h2>4.3 מה מבדל את הפתרון שלנו</h2>
+<ul>
+  <li><b>בנוי סביב טופס הטאלי האמיתי</b> — המסך וה-PDF בנויים לפי הטופס שטאליסטים, לקוחות והמכס כבר מכירים, כך שהטמעה
+  כמעט לא דורשת הדרכה.</li>
+  <li><b>ספירה לפי העמסות</b> — מושג שאין בכלי טפסים כלליים: לחיצה אחת = העמסת מלגזה אחת, עם כמות ליחידה שניתן לשנות
+  במקום (15 ← 25).</li>
+  <li><b>נעילה בסגירה</b> — הטאלי הסגור הופך לתיעוד שאינו ניתן לשינוי, והשרת אוכף זאת.</li>
+  <li><b>קל ומהיר להטמעה</b> — אפליקציית ווב: בלי פרויקט התקנה ובלי חומרה מיוחדת; כל טלפון עם דפדפן.</li>
+  <li><b>עברית קודם, ורב-לשוני</b> — מסכים ומסמכים נכונים מימין לשמאל, עם אנגלית ורוסית לצוותים מעורבים.</li>
+</ul>
+
+<h1 class="part">5. סיכום</h1>
+<p class="lead">דוח הטאלי הדיגיטלי הופך את טופס הטאלי מנייר לתהליך דיגיטלי מהיר, מדויק ומבוקר — מההעמסה הראשונה שיוצאת
+מהמכולה ועד PDF בוואטסאפ של הלקוח.</p>
+<div class="grid3">
+  <div class="card"><h4>יכולות</h4><p>טופס טאלי דיגיטלי · ספירת העמסות בלחיצה · סכומים חיים · הערות · סגירה ונעילה ·
+  PDF / Word · וואטסאפ / מייל · חיפוש · תפקידים ומשתמשים · שלוש שפות · מותאם לטלפון, ניתן להתקנה, קריאה בלי רשת.</p></div>
+  <div class="card"><h4>תועלות</h4><p>פחות טעויות, ספירה מהירה יותר, העברה מיידית ללקוחות, תיעוד אמין אחד, תמונת מצב מלאה
+  של טאלים פתוחים וסגורים.</p></div>
+  <div class="card"><h4>מצב נוכחי</h4><p>פועל בייצור ב-AWS בכתובת <b dir="ltr">https://sclad.mnjlabs.com</b> עם תעודת אבטחה
+  תקפה; 41 בדיקות אוטומטיות עוברות בכל גרסה.</p></div>
+</div>
+<h2>שלבי המשך מוצעים <span class="badge b-plan">מתוכנן</span></h2>
+<table class="t"><thead><tr><th>שלב</th><th>למה</th></tr></thead><tbody><tr><td>הפעלת שליחת מייל מהשרת (Amazon SES)</td><td>שליחת PDF ישירות מהמערכת לרשימות לקוחות קבועות.</td></tr><tr><td>עריכה בלי רשת עם העלאה אוטומטית</td><td>לספור גם במקומות ברציף שאין בהם קליטה.</td></tr><tr><td>צילומי נזק מצורפים להערות</td><td>הוכחה חזותית לתביעות, בתוך אותו דוח.</td></tr><tr><td>חתימה ידנית על המסך</td><td>החלפת השם המוקלד בחתימה אמיתית.</td></tr><tr><td>לוח בקרה למנהל</td><td>נתונים יומיים: מכולות ביום, אריזות, טאלים פתוחים, לפי לקוח ואונייה.</td></tr><tr><td>תיקון מבוקר של טאלי סגור</td><td>מנהל פותח מחדש עם סיבה, עם היסטוריית שינויים מלאה.</td></tr><tr><td>אינטגרציה עם מערכות הנמל / המכס</td><td>קליטת נתוני מצהר במקום הקלדה; שליחת התוצאות אוטומטית.</td></tr><tr><td>פיילוט בטלפונים אמיתיים במחסן</td><td>אימות תפריט השיתוף בטלפון (וואטסאפ עם PDF מצורף) במכשירים שבשימוש.</td></tr></tbody></table>
+
+<h1 class="part">נספח — סטטוס יכולות</h1>
+<table class="t"><thead><tr><th>יכולת</th><th>סטטוס</th></tr></thead><tbody><tr><td>כניסה, חיבור מאובטח, הגנת CSRF, סיסמאות BCrypt</td><td><span class="badge b-ok">פועל</span></td></tr><tr><td>תפקידים: מנהל וטאליסט; ניהול משתמשים</td><td><span class="badge b-ok">פועל</span></td></tr><tr><td>עברית / אנגלית / רוסית, תמיכה מלאה מימין לשמאל</td><td><span class="badge b-ok">פועל</span></td></tr><tr><td>רשימת דוחות עם חיפוש וסטטוס</td><td><span class="badge b-ok">פועל</span></td></tr><tr><td>דוח חדש עם פרטים אוטומטיים</td><td><span class="badge b-ok">פועל</span></td></tr><tr><td>ספירה לפי העמסות, כמות − / +, עמודות אוטומטיות (10 ← 40)</td><td><span class="badge b-ok">פועל</span></td></tr><tr><td>סכומים חיים ולוח סיכום</td><td><span class="badge b-ok">פועל</span></td></tr><tr><td>הערות (נזק / כמות)</td><td><span class="badge b-ok">פועל</span></td></tr><tr><td>סגירת טאלי עם פרטי סגירה אוטומטיים; נעילה אחרי סגירה</td><td><span class="badge b-ok">פועל</span></td></tr><tr><td>ייצוא PDF (A4 לרוחב, עמוד אחד)</td><td><span class="badge b-ok">פועל</span></td></tr><tr><td>ייצוא Word (לעריכה)</td><td><span class="badge b-ok">פועל (שורת תחתית בעמוד 2)</span></td></tr><tr><td>שיתוף בוואטסאפ / מייל מהמכשיר</td><td><span class="badge b-ok">פועל (טרם נבדק בפיילוט בטלפון)</span></td></tr><tr><td>שליחת מייל מהשרת עם קובץ מצורף</td><td><span class="badge b-cfg">מוכן, דורש הגדרה</span></td></tr><tr><td>הדפסה מהדפדפן</td><td><span class="badge b-ok">פועל</span></td></tr><tr><td>אפליקציה להתקנה (PWA), קריאה בלי רשת</td><td><span class="badge b-ok">פועל</span></td></tr><tr><td>עריכה בלי רשת עם העלאה מאוחרת</td><td><span class="badge b-plan">מתוכנן</span></td></tr><tr><td>צילומי נזק, חתימה ידנית, לוח בקרה, אינטגרציות</td><td><span class="badge b-plan">מתוכנן</span></td></tr></tbody></table>
+<h2>מילון מונחים</h2>
+<table class="t"><thead><tr><th>מונח</th><th>משמעות</th></tr></thead><tbody><tr><td>טאלי</td><td>ספירה ותיעוד של המטען שנפרק ממכולה או הועמס אליה.</td></tr><tr><td>העמסה</td><td>נסיעת מלגזה אחת — מספר קבוע של אריזות ("כמות ליחידה").</td></tr><tr><td>CASE / PAL / CAGE</td><td>סוגי אריזה: קרטון, משטח, כלוב.</td></tr><tr><td>משטחי מסוף / כלובים</td><td>משטחים או כלובים של המחסן ששימשו לשורה.</td></tr><tr><td>מצהר</td><td>מספר הצהרת המטען למכס.</td></tr><tr><td>סגר</td><td>החותם הממוספר על דלת המכולה.</td></tr><tr><td>טיוטה / סגור</td><td>סטטוס הדוח: ניתן לעריכה / נעול.</td></tr></tbody></table>
+<h2>נתונים טכניים</h2>
+<table class="t"><thead><tr><th>נושא</th><th>ערך</th></tr></thead><tbody><tr><td>כתובת</td><td><span dir="ltr">https://sclad.mnjlabs.com</span></td></tr><tr><td>שרת</td><td>Java 21, Spring Boot 3.5, ממשק REST ‏/api/v1, תיעוד OpenAPI</td></tr><tr><td>מסד נתונים</td><td>PostgreSQL על AWS RDS, גרסאות Flyway</td></tr><tr><td>אירוח</td><td>AWS ECS Fargate, Application Load Balancer, תעודת ACM, Secrets Manager, CloudWatch</td></tr><tr><td>צד לקוח</td><td>HTML / CSS / JavaScript, Material Design 3, Progressive Web App</td></tr><tr><td>ייצוא</td><td>OpenPDF ‏(PDF), Apache POI ‏(Word), גופן DejaVu Sans (עברית, רוסית, אנגלית)</td></tr><tr><td>איכות</td><td>41 בדיקות אוטומטיות (API, אבטחה, ייצוא, כללים)</td></tr></tbody></table>
+<p class="cap">כל השמות, החברות והמספרים בצילומי המסך הם נתוני הדגמה בדויים.</p>
+</body></html>

@@ -1,0 +1,537 @@
+# sclad — Digital Tally Report
+
+A digital version of the paper **TALLY REPORT (IMPORT / EXPORT)** used at the bonded cargo warehouse
+(the scanned form is `C:\Downlodas\CV\20261205_130124.jpg`). Warehouse staff fill the form on screen,
+the app adds up the counts as they type, keeps every report in PostgreSQL, and locks a report when the
+tally is closed.
+
+* **3 languages:** Hebrew (main, right-to-left), English and Russian — switch with the flag button; the choice is remembered.
+  Server error messages come back in the same language.
+* **PWA:** installable on Android, iPhone and desktop; opens full screen and shows saved reports without network.
+* **Sign-in:** every user has an account (admin or tally clerk); each report records who created and changed it.
+  An **eye button** shows / hides the password while typing (sign-in and "add user"); it always goes back to hidden after sign-in or sign-out.
+* **One layout for phone, tablet and desktop** (same screens and buttons everywhere, see [Responsive layout](#responsive-layout)).
+* **Automatic tally:** package type from a list (CASE / PAL / CAGE), tap a cell to fill the quantity per load (15 by default),
+  count columns grow as loads come in, pallets = loads, start/end time, names and dates fill in by themselves.
+* **Export & share:** download the report as **PDF** or **Word (DOCX)** in the screen language (Hebrew right-to-left),
+  send it by **WhatsApp** (phones attach the PDF through the share sheet) or **e-mail** — see [Send by e-mail](#send-by-e-mail).
+* **Save on the device (שמירה במכשיר):** keep a report only on this phone / computer and send or export it later;
+  with no network, **Save** keeps the report on the device automatically and sends it when the connection is back.
+  See [Saved on the device](#saved-on-the-device).
+* **E-mail address book (אנשי קשר למייל):** the admin keeps addresses such as the secretary or the office; the
+  send dialog ticks the default ones, more addresses can be typed.
+* **Live summary:** container, direction and totals (packages, loads, pallets, lines) at the top of the form.
+* **Admin section (ניהול)** — admins only; opened from the **ניהול** button at the top of the report list (or the 👤 menu). Tabs with icons for **employees** (עובדים: name, phone, several job roles each, active),
+  **job roles** (תפקידים: name, icon, which report field they fill), **package types** (סוגי אריזה: code, name, icon,
+  default quantity per load) and **app users**. Add, change and delete everything without a new release.
+* **People pickers:** מנהל עבודה, שם מחסנאי, מלגזן/ים, פועלים are chip fields — pick employees of the matching role
+  (e.g. only forklift drivers for מלגזנים), or type any free-text name (contractors, visitors). Remove with ×, change any time.
+* **Damage photos (תמונות נזק):** take a picture with the phone camera (📷 on each remarks line, or "צילום" / "מהגלריה"),
+  shrunk on the phone to ≤1600 px JPEG, stored with the report and printed on a photo page in the **PDF and Word** export.
+* **Calculator:** 🧮 in the top bar; works with the keyboard; **"הכנסה לשדה"** puts the result into the last field you tapped
+  (count cell, pallets, quantity per load) and the totals update.
+* **Live:** **https://sclad.mnjlabs.com** (also https://ot6uhr719b.execute-api.us-east-1.amazonaws.com and https://d2i99akyuwzndr.cloudfront.net)
+  (AWS ECS Fargate, see `deploy/aws/README.md`).
+* **System overview documents (for managers / presentations):** [`docs/presentation/Tally-Report-System-Overview-HE.pdf`](docs/presentation/Tally-Report-System-Overview-HE.pdf)
+  (Hebrew) and [`…-EN.pdf`](docs/presentation/Tally-Report-System-Overview-EN.pdf) (English) — purpose, architecture, 24 real
+  screens, business value, feature status. See [System overview documents](#system-overview-documents).
+
+## Tech stack
+
+| Layer | Choice |
+|---|---|
+| Backend | Java 21, Spring Boot 3.5 (Web, Data JPA, Validation, Actuator) |
+| Database | PostgreSQL 16, Flyway migrations (H2 in PostgreSQL mode for the `local` profile and tests) |
+| API docs | springdoc-openapi (Swagger UI) |
+| UI | Material Design 3 (hand-written CSS tokens, Material Symbols, Heebo font), vanilla JS, served as static files by Spring Boot |
+| Export | OpenPDF 2.0.3 (PDF, right-to-left), Apache POI 5.5.1 (Word DOCX), DejaVu Sans font (jasperreports-fonts 6.20.6), Spring Mail (optional SMTP) |
+| Security | Spring Security — session cookie login, BCrypt passwords, CSRF cookie, roles ADMIN / CLERK |
+| Languages | `js/i18n.js` (UI: he / en / ru), `messages_*.properties` (server errors + validation) |
+| PWA | `manifest.webmanifest`, `sw.js` service worker, icons in `static/icons/` |
+| Packaging | Docker (layered jar, non-root), Docker Compose, Kubernetes manifests |
+
+## Paper form → digital form
+
+| Paper | Field / behaviour |
+|---|---|
+| דף __/__ | `pageNumber` / `pageCount` |
+| IMPORT / EXPORT | `direction` (segmented button) |
+| אוניה, מנהל עבודה, מס' מכולה, שם מחסנאי, גודל מכולה, לקוח, מלגזן/ים, סגר 1, סגר 2, פועלים, מצהר, גוש, תאריך פריקה | header fields (`vesselName`, `workManager`, `containerNumber`*, `storekeeperName`, `containerSize`, `customer`, `forkliftOperators`, `seal1`, `seal2`, `workers`, `manifest`, `gush`, `unloadingDate`) |
+| Table rows 1‑15: סוג אריזה, סימנים ומספרים, כמות אריזה 1‑10, סה"כ, משטחי מסוף/כלובים | `lines[]` — `packageType`, `marks`, `counts[10]`, computed `total`, `pallets` |
+| סה"כ under the table | computed `totalPackages`, `totalPallets` |
+| סידורי / הערות נזק / הערות כמות | `remarks[]` — `lineNo`, `damageRemark`, `quantityRemark` |
+| שעת התחלה, שעת סיום, חתימה | `startTime`, `endTime`, `signature` |
+| בוצע ניקיון, הוסרו מדבקות חומ"ס, משקל, מיון — כן/לא | `cleaningDone`, `hazmatLabelsRemoved`, `weighed`, `sorted` (yes/no buttons) |
+| סגירת טאלי: שם, תאריך | `closedByName`, `closedDate` + the **Close tally** action |
+
+\* required.
+
+## Project structure
+
+```
+sclad/
+├── pom.xml
+├── Dockerfile, docker-compose.yml, k8s/deployment.yaml
+├── src/main/java/com/mnjlabs/sclad/
+│   ├── ScladApplication.java
+│   ├── controller/TallyReportController.java, DirectoryController (employees / roles / package types),
+│   │             PhotoController (damage photos), UserController, SettingsController
+│   ├── service/TallyReportService.java          business rules, close/lock
+│   │           EmployeeService, JobRoleService, PackageTypeService, PhotoService (check + shrink images)
+│   ├── repository/TallyReportRepository.java
+│   ├── domain/   TallyReport, TallyLine, TallyRemark, Direction, ReportStatus,
+│   │             Employee, JobRole, ReportField, PackageType, TallyPhoto
+│   ├── dto/request|response/                    Java records
+│   ├── mapper/TallyReportMapper.java
+│   ├── export/   ReportDocumentBuilder → PdfReportExporter (OpenPDF) / DocxReportExporter (Apache POI),
+│   │             ReportExportService, ExportFormat
+│   ├── mail/     ReportMailService, MailTransport → SesMailTransport (SES API) / SmtpMailTransport, MailConfig
+│   ├── config/   LocaleConfig (he default, en, ru), PwaConfig (manifest MIME, no-cache)
+│   └── exception/                               translated ProblemDetail errors
+├── src/main/resources/
+│   ├── application.yml, application-local.yml
+│   ├── messages.properties, messages_he|en|ru.properties
+│   ├── db/migration/V1…V6 (V4 = employees, job roles, package types, photos; V5 = e-mail address book; V6 = CTN; V7 = CRADLE; V8 = package type names in en/ru)
+│   └── static/  index.html, manifest.webmanifest, sw.js, icons/,
+│                css/material.css, js/i18n.js, js/app.js,
+│                js/people.js (people pickers), js/photos.js, js/calc.js, js/admin.js,
+│                js/outbox.js (saved on the device + sync), js/mail.js (send dialog + address book)
+├── src/test/java/...                            unit + full-stack tests
+└── docs/presentation/                           system overview PDFs (he / en), their generator and screenshots
+```
+
+## Architecture
+
+Controller → Service → Repository, DTOs (records) at the boundary, constructor injection, SLF4J logging.
+
+* **Status flow:** `DRAFT` → `CLOSED`. Closing needs start/end time, the closing name and at least one line;
+  after that `PUT` and `DELETE` return **409**.
+* **Totals are computed**, never stored: row total = sum of the 10 count columns; grand totals are summed in the response.
+* **Lines are merged by line number** on update (update in place / delete / insert) so the `(report_id, line_no)`
+  unique key holds — Hibernate flushes inserts before deletes, so clear‑and‑re‑add would break it.
+* **Optimistic locking** (`@Version`) — two people saving the same report get a 409 instead of a silent overwrite.
+* The 10 count columns are `c1..c10` in the table and a `counts` list in the API.
+
+### Automatic tally
+
+| What | How |
+|---|---|
+| Package type | Drop-down of the **active** package types from the `package_type` table (managed in ניהול → סוגי אריזה; seeded CASE ארגז, CTN קרטון (V6), PAL משטח, CAGE כלוב, CRADLE עריסה (V7); the **📚 Package types guide** button above the lines (and the ? in the column title) opens a picture guide of CTN, CASE, PAL and CRADLE for new employees; names follow the screen language — admins set the English / Russian names in ניהול → סוגי אריזה), shown as `CODE · name`. First type is pre-selected; choosing a type with its own default quantity (e.g. DRUM = 6) sets the line's quantity per load. Unknown codes are rejected (422); a deactivated type stays valid on old reports. |
+| Quantity per load (**כמות ליחידה**, ⓘ in the column title explains it with an example) | Each line has `qtyPerLoad` (default `DEFAULT_QTY_PER_LOAD` = 15). **− / +** buttons change it by 1 (hold to repeat), e.g. 15 → 25 for a bigger load; it can also be typed. New loads use the new quantity, loads already counted stay as they are. |
+| Counting | Tap an empty count cell → it gets the line's quantity per load (still editable). The **+** button fills the next empty column. |
+| Columns | Start at 10 (like the paper); a new column opens when any line reaches the last one, up to 40. Stored as `counts` = `"15,15,,12"`. |
+| Pallets / cages | = number of loads on the line, until typed by hand. |
+| Totals | Row total, grand total, total pallets and loads update live. |
+| New report | page 1/1, unloading date = today, storekeeper = signed-in user, start time = now (server, Israel time). |
+| Close tally | end time = now, closing name + signature = signed-in user, closing date = today — only what is still empty. |
+| People | מנהל עבודה / שם מחסנאי take one name, מלגזן/ים / פועלים several. Suggestions = active employees whose job role has that `reportField`; typing also finds the others. Saved as plain text (`"אבי כהן, משה לוי"`), so a report never changes when an employee is renamed or deleted later. |
+| Photos | Up to `MAX_PHOTOS` (30) per report, JPEG/PNG, ≤8 MB upload; the server re-checks the file type by its bytes and shrinks anything over 2560 px. Closed reports are read-only (409). |
+| Night shifts | End time may be earlier than start time (past midnight). |
+
+### Export and sharing
+
+```
+TallyReportResponse ──► ReportDocumentBuilder ──► ReportDocument (translated, format-neutral)
+                         (messages_*.properties)        ├──► PdfReportExporter  (OpenPDF, A4 landscape)
+                                                        └──► DocxReportExporter (Apache POI, A4 landscape)
+```
+
+* One neutral `ReportDocument` feeds both exporters, so PDF and Word always show the same content and labels.
+* Language = the request's `Accept-Language` (the UI sends its current language).
+* **Hebrew PDF:** tables run right-to-left (`RUN_DIRECTION_RTL`); Latin-only values such as `40' HC` or seal numbers
+  keep left-to-right order; column widths are mirrored because OpenPDF lays them out left-to-right.
+* **Font:** DejaVu Sans from the `jasperreports-fonts` jar (free licence) covers Hebrew, Cyrillic and Latin and is embedded.
+* **Word:** paragraphs/tables marked `w:bidi` / `w:bidiVisual` / `w:rtl`, sizes also set for complex scripts (`w:szCs`),
+  font Arial; the file stays editable.
+* Layout follows the paper form: header grid, at least 10 count columns and 8 numbered lines, totals, remarks, closing.
+* **4 export buttons always visible** on the bottom bar — **PDF**, **Word**, **WhatsApp**, **E-mail** (colour-coded; on phones they fill one row above Save). The report is saved first and a button is disabled while its file is generated:
+
+| Action | Phone | Desktop |
+|---|---|---|
+| Download PDF / Word | downloads | downloads |
+| E-mail | share sheet with the PDF attached (Gmail, Outlook…) | PDF downloads + mail client opens with subject and summary |
+| WhatsApp | share sheet with the PDF attached | PDF downloads + WhatsApp Web opens with the summary text |
+
+If the server has SMTP configured (`SPRING_MAIL_HOST` + `MAIL_FROM`), "E-mail" opens a dialog and the server sends
+the PDF or Word file itself.
+
+### Saved on the device
+
+| What | How |
+|---|---|
+| **שמירה במכשיר** button | Keeps the form (JSON, no photos) in `localStorage` key `sclad.outbox.<username>`. Shown at the top of the report list under **שמורים במכשיר** with the chip **במכשיר**. Nothing reaches the server until the user presses **שמירה**, exports / shares the report, or taps ☁ on the item. |
+| No network on **Save** | The report is kept on the device automatically (chip **ממתין לשליחה**) and sent as soon as the browser is online again (`online` event, and after every sign-in). |
+| Opening the app with no network | The last signed-in user (`sclad.me`) is used; the form, people lists, package types and address book come from the device cache; reports already seen come from the service-worker cache. |
+| Export with no network | PDF / Word / WhatsApp / e-mail need the server: the report is saved on the device and the snackbar offers **Print / PDF** (the browser's "Save as PDF" of the screen, which works offline). |
+| Device copy of a server report | Keeps the server id, so sending it updates that report (`PUT`). A closed or meanwhile-changed report gives an error chip **שגיאה** (hover shows why); the copy stays until it is sent or deleted. |
+| Sign-out | Warns when reports are still only on the device; they stay and are sent at that user's next sign-in. |
+
+### Send by e-mail
+
+The ✉ button saves the report, then opens a dialog: the report, the **address book** (default addresses ticked),
+"other addresses" (comma separated), a message and PDF / Word.
+
+| Server mail | What happens |
+|---|---|
+| On (`MAIL_FROM` set and the transport ready, `mailEnabled:true`) | The server sends the file as an attachment to all chosen addresses (max 10), from `MAIL_FROM` with the name `MAIL_FROM_NAME`. |
+| Off (`MAIL_FROM` empty) | **Phone:** the addresses are copied to the clipboard and the share sheet opens with the file attached — pick Gmail / Outlook and paste into "To". **Computer:** the file is downloaded and the mail app opens with the addresses, subject and text filled in — attach the file. |
+
+The address book is managed in **ניהול → אנשי קשר למייל** (name, address, note, *selected by default*, active).
+
+**How mail leaves the app** — `MAIL_TRANSPORT`:
+
+| Value | Use | Credentials |
+|---|---|---|
+| `ses` (AWS) | Amazon SES v2 `SendEmail` with the full MIME message (`SesMailTransport`) | The ECS **task role** `sclad-task-role` — inline policy `ses-send-tally` allows `ses:SendEmail`/`SendRawEmail` only on identity `sclad.mnjlabs.com` and only `From: tally@sclad.mnjlabs.com`. No SMTP user or password exists. |
+| `smtp` (default) | Any SMTP server via Spring Mail (`SmtpMailTransport`), on only when `SPRING_MAIL_HOST` is set | `SPRING_MAIL_USERNAME` / `SPRING_MAIL_PASSWORD` |
+
+SES set-up (us-east-1, account already out of the sandbox): domain identity **`sclad.mnjlabs.com`** with Easy DKIM.
+It becomes *verified* after these DNS records exist at the `mnjlabs.com` DNS host (Squarespace):
+
+| Type | Host | Value |
+|---|---|---|
+| CNAME | `ugpc7auak4oj3y4rk43gurr6beiowimn._domainkey.sclad` | `ugpc7auak4oj3y4rk43gurr6beiowimn.dkim.amazonses.com` |
+| CNAME | `rfmiih7fifaevey3ltksbqhphhu4fnwl._domainkey.sclad` | `rfmiih7fifaevey3ltksbqhphhu4fnwl.dkim.amazonses.com` |
+| CNAME | `zxwq32c7j23pwhkgmg6pcn45vlmxkukz._domainkey.sclad` | `zxwq32c7j23pwhkgmg6pcn45vlmxkukz.dkim.amazonses.com` |
+| TXT (recommended) | `_dmarc.sclad` | `v=DMARC1; p=none;` |
+
+Check: `aws sesv2 get-email-identity --email-identity sclad.mnjlabs.com --region us-east-1` → `VerifiedForSendingStatus: true`.
+Done 2026-12-12: verified, `MAIL_FROM=tally@sclad.mnjlabs.com` set (task definition `sclad:8` onward).
+
+### Sign-in and roles
+
+* `POST /api/auth/login` creates a session (cookie `JSESSIONID`, HttpOnly, Secure, SameSite=Lax, 12 h).
+* CSRF: the server sets `XSRF-TOKEN`; the UI sends it back in `X-XSRF-TOKEN` on every change.
+* **ADMIN** — everything + user management. **CLERK** — reports only.
+* The first admin is created from `ADMIN_USERNAME` / `ADMIN_PASSWORD` when there are no users yet.
+* App files are public (so the installed app can show the login screen); every `/api/**` call needs a session.
+* On sign-out the service worker deletes cached reports from the device.
+
+### Languages
+
+* **UI:** every label has `data-i18n="key"`; `i18n.js` holds the three dictionaries. Switching language
+  also switches page direction (`rtl` for Hebrew, `ltr` for English/Russian). Stored in `localStorage` (`sclad.lang`).
+* **Server:** the UI sends `Accept-Language`. `LocaleConfig` accepts `he`, `en`, `ru` and falls back to Hebrew.
+  Domain exceptions carry a message code (e.g. `error.close.timesRequired`); `GlobalExceptionHandler` translates it.
+  Bean Validation messages are translated through the same `messages_*.properties`.
+* User data (vessel names, marks...) is stored as typed — it is not translated.
+
+### PWA
+
+| Request | Strategy |
+|---|---|
+| App files (HTML, CSS, JS, icons) | Pre-cached on install; served from cache and refreshed in the background |
+| Page navigation | Network first, cached page when offline |
+| `GET /api/**` | Network first, last saved copy when offline (read reports offline) |
+| `POST/PUT/DELETE` | Network only — the app shows "offline, cannot save" |
+| Google Fonts | Cache first |
+
+* Bump `VERSION` in `sw.js` on every release; open apps show "A new version is available — Reload".
+* `PwaConfig` serves the manifest as `application/manifest+json` and sends `Cache-Control: no-cache`
+  for `/`, `/index.html`, `/sw.js` and the manifest.
+* Service workers need **HTTPS** (or `localhost`) — production must be behind TLS.
+
+## Responsive layout
+
+One set of breakpoints in `css/material.css` (section "v4") and one in `app.js` (`NARROW`), so phone, tablet and desktop
+show the same screens, fields and buttons — only the arrangement changes:
+
+| Device | Width | Report list | Form | Summary | Bottom bar |
+|---|---|---|---|---|---|
+| Phone | ≤ 640 px | Overlay drawer (☰), closed by default, dimmed backdrop | 1 column | 2 × 2 | Export buttons as a 4-up row above Save |
+| Tablet | 641–1099 px | Overlay drawer (☰), closed by default, dimmed backdrop | 2–3 columns, full width | 4 in a row | One row |
+| Desktop | ≥ 1100 px | Always visible beside the form | 4 columns | 4 in a row | One row |
+
+* Tap the backdrop or press **Esc** to close the list; opening a report or "New report" closes it too.
+* Rotating a tablet or resizing a window across 1100 px shows/hides the list automatically.
+
+## System overview documents
+
+Two professional PDFs describe the system for managers and as the source for a Hebrew presentation:
+
+| File | Language | Pages |
+|---|---|---|
+| `docs/presentation/Tally-Report-System-Overview-HE.pdf` | Hebrew, right-to-left | 24 |
+| `docs/presentation/Tally-Report-System-Overview-EN.pdf` | English | 25 |
+
+Structure: 1. Project overview (purpose, problems, gap, solution, value) · 2. Architecture and logic (components diagram,
+data model, business rules, roles & permissions, workflows) · 3. Walkthrough of 24 screens in user-journey order, each with
+a real screenshot and explanation · 4. Business value · 5. Summary and proposed next steps · Appendix (feature status,
+glossary, technical facts). Every feature is labelled **Working**, **Ready, needs configuration** or **Planned**.
+
+The screenshots are real captures of this application (same build as production) with fictional demo data — never of the
+production database.
+
+**Rebuild** (Python 3 with Pillow and PyMuPDF; Chrome or Edge for printing):
+
+```powershell
+python docs/presentation/build.py          # HTML → both PDFs
+```
+
+**Re-capture screenshots** after UI changes: start a clean local instance on port 8081 with its own H2 file, seed it, capture,
+and export:
+
+```powershell
+mvn spring-boot:run "-Dspring-boot.run.profiles=local" "-Dspring-boot.run.arguments=--server.port=8081 --spring.datasource.url=jdbc:h2:file:./data-docs/sclad;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE"
+python docs/presentation/tools/seed.py http://localhost:8081 he      # demo users + 5 reports (use en for English)
+python docs/presentation/tools/export.py http://localhost:8081 he .  # real PDF/DOCX exports + page images
+```
+
+Screens are captured at 1440×900 (×2) and 390×844 (×3, phone) and cropped with `tools/crop.py`; images live in
+`docs/presentation/img/he|en`. Text is in `content_he.py` / `content_en.py`, layout in `build.py` + `common.py`.
+
+## API reference
+
+Base path `/api/v1/tally-reports`. Swagger UI: `http://localhost:8080/swagger-ui.html`.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/?q=&page=&size=&sort=` | List/search (container, vessel, customer, manifest). Default sort `updatedAt,desc` |
+| GET | `/{id}` | Full report |
+| POST | `/` | Create (201 + `Location`) |
+| PUT | `/{id}` | Replace (DRAFT only) |
+| POST | `/{id}/close` | Close the tally (DRAFT only) |
+| DELETE | `/{id}` | Delete (DRAFT only, 204) |
+| GET | `/{id}/export?format=pdf\|docx` | File download (`Content-Disposition: attachment; filename="tally-MSKU1234567-42.pdf"`), labels in `Accept-Language`. Unknown format → 422 `error.export.format` |
+| POST | `/{id}/email` | `{"to":["manager@example.com"],"message":"optional","format":"pdf"}` → 202. 503 `error.mail.notConfigured` when SMTP is not set up, 502 `error.mail.failed` when the SMTP server refuses |
+
+Other endpoints:
+
+| Method | Path | Who | Description |
+|---|---|---|---|
+| POST | `/api/auth/login` | anyone | `{"username","password"}` → user; 401 when wrong |
+| GET | `/api/auth/me` | anyone | 200 user / 204 not signed in |
+| POST | `/api/auth/logout` | signed in | 204 |
+| GET | `/api/v1/settings` | signed in | `{"packageTypes":[{"id":1,"code":"CASE","name":"ארגז","icon":"inventory_2","defaultQty":null,"sortOrder":10,"active":true}, …],"defaultQtyPerLoad":15,"minColumns":10,"maxColumns":40,"maxPhotos":30,"today":"2026-12-12","mailEnabled":false}` (active package types only) |
+| GET | `/api/v1/users` | ADMIN | list users |
+| POST | `/api/v1/users` | ADMIN | `{"username":"moshe","fullName":"Moshe Cohen","role":"CLERK","password":"…8+ chars"}` → 201 |
+| PUT | `/api/v1/users/{id}` | ADMIN | `{"fullName","role","enabled","password"(optional)}` |
+| GET | `/api/v1/employees` | signed in | `[{"id":3,"fullName":"משה לוי","phone":"052-2223344","active":true,"roleIds":[3,4],"createdAt":"…"}]` |
+| POST / PUT | `/api/v1/employees`, `/{id}` | ADMIN | `{"fullName":"משה לוי","phone":"052-2223344","roleIds":[3,4],"active":true}` → 201 / 200; 409 `error.employee.exists`, 404 unknown role |
+| DELETE | `/api/v1/employees/{id}` | ADMIN | 204 (old reports keep the name as text) |
+| GET | `/api/v1/job-roles` | signed in | `[{"id":3,"name":"מלגזן","icon":"forklift","reportField":"FORKLIFT_OPERATORS","sortOrder":30,"active":true,"employees":2}]` |
+| POST / PUT / DELETE | `/api/v1/job-roles`, `/{id}` | ADMIN | `{"name":"טאליסט","icon":"fact_check","reportField":null,"sortOrder":50,"active":true}`; `reportField` ∈ `WORK_MANAGER, STOREKEEPER, FORKLIFT_OPERATORS, WORKERS` or null. Deleting a role removes it from employees |
+| GET | `/api/v1/package-types` | signed in | all types incl. inactive: `[{"id":4,"code":"DRUM","name":"חבית","icon":"oil_barrel","defaultQty":6,"sortOrder":40,"active":true}]` |
+| POST / PUT / DELETE | `/api/v1/package-types`, `/{id}` | ADMIN | `{"code":"DRUM","name":"חבית","icon":"oil_barrel","defaultQty":6}` — code is upper-cased and **cannot change** after create; DELETE → 409 `error.packageType.inUse` when report lines use it (make it inactive instead) |
+| GET | `/api/v1/tally-reports/{id}/photos` | signed in | `[{"id":7,"lineNo":1,"caption":null,"contentType":"image/jpeg","sizeBytes":25336,"width":1600,"height":1200,"createdAt":"…","createdBy":"admin"}]` |
+| POST | `/api/v1/tally-reports/{id}/photos` | signed in | `multipart/form-data`: `file` (JPEG/PNG), optional `lineNo` (remarks line), `caption` → 201 + `Location: …/photos/7/image`. 422 `error.photo.type` / `error.photo.tooMany`, 413 `error.photo.tooLarge`, 409 report closed |
+| GET | `/api/v1/tally-reports/{id}/photos/{photoId}/image` | signed in | the image bytes (`Cache-Control: private, max-age=604800`) |
+| DELETE | `/api/v1/tally-reports/{id}/photos/{photoId}` | signed in | 204 (DRAFT only) |
+| GET | `/api/v1/mail-contacts` | signed in | `[{"id":1,"name":"רינה","email":"secretary@example.com","note":"מזכירות","defaultSelected":true,"sortOrder":10,"active":true}]` |
+| POST / PUT | `/api/v1/mail-contacts`, `/{id}` | ADMIN | `{"name":"רינה","email":"secretary@example.com","note":"מזכירות","defaultSelected":true,"active":true}` → 201 / 200. The address is trimmed and lower-cased; 409 `error.mailContact.exists`, 400 invalid address |
+| DELETE | `/api/v1/mail-contacts/{id}` | ADMIN | 204 |
+
+All `POST/PUT/DELETE` need the `X-XSRF-TOKEN` header.
+
+Create request:
+
+```json
+{
+  "direction": "IMPORT",
+  "pageNumber": 1, "pageCount": 2,
+  "vesselName": "MSC AURORA",
+  "containerNumber": "MSKU1234567",
+  "containerSize": "40'",
+  "customer": "ACME",
+  "seal1": "S-1",
+  "unloadingDate": "2026-12-05",
+  "startTime": "08:00",
+  "lines": [
+    { "lineNo": 1, "packageType": "CASE", "marks": "ACME/1-50", "counts": [15,15,15,12], "qtyPerLoad": 15 }
+  ],
+  "remarks": [ { "lineNo": 1, "damageRemark": "2 קרטונים קרועים" } ]
+}
+```
+
+Response (abridged):
+
+```json
+{
+  "id": 1, "status": "DRAFT", "containerNumber": "MSKU1234567",
+  "lines": [ { "lineNo": 1, "packageType": "CASE", "counts": [15,15,15,12], "total": 57, "loads": 4,
+               "qtyPerLoad": 15, "pallets": 4 } ],
+  "totalPackages": 57, "totalPallets": 4, "createdBy": "moshe", "updatedBy": "moshe",
+  "createdAt": "2026-12-06T12:40:00Z", "updatedAt": "2026-12-06T12:40:00Z"
+}
+```
+
+Errors are RFC 7807 `ProblemDetail`, translated by `Accept-Language` (`he` default, `en`, `ru`):
+
+```json
+{ "status": 422, "code": "error.close.timesRequired",
+  "detail": "Для закрытия отчёта укажите время начала и окончания" }
+```
+
+
+| Status | When |
+|---|---|
+| 400 | Bean validation — `errors` map by field |
+| 404 | Unknown id or path (`error.notFound`) |
+| 409 | Report closed, concurrent edit, duplicate employee / role / package code, package type in use |
+| 413 | Photo over 8 MB |
+| 422 | Business rule (end before start, duplicate line no., missing closing data) |
+
+## Database schema
+
+* `tally_report` — header + footer columns, `direction`, `status`, `version`, `created_at`, `updated_at`
+* `tally_line` — `report_id` FK (cascade), `line_no` 1‑15 (unique per report), `package_type`, `marks`, `counts` (`"15,15,,12"`), `qty_per_load`, `pallets`
+* `app_user` — `username` (unique), `password_hash` (BCrypt), `full_name`, `role` (ADMIN/CLERK), `enabled`
+* `tally_report.created_by` / `updated_by` — usernames
+* Migrations: `V1` tables, `V2` users + audit, `V3` flexible counts (moves old `c1..c10` into `counts`)
+* `tally_remark` — `report_id` FK (cascade), `line_no`, `damage_remark`, `quantity_remark`
+* **V4:**
+  * `job_role` — `name` (unique), `icon` (Material Symbol name), `report_field` (CHECK: WORK_MANAGER / STOREKEEPER / FORKLIFT_OPERATORS / WORKERS / null), `sort_order`, `active`
+  * `employee` — `full_name`, `phone`, `active`, `created_at`; `employee_job_role` (many-to-many, cascade on both sides)
+  * `package_type` — `code` (unique), `name`, `icon`, `default_qty` (1‑10000), `sort_order`, `active`
+  * `tally_photo` — `report_id` FK (cascade), `line_no`, `caption`, `content_type` (jpeg/png), `size_bytes`, `width`, `height`, `image_data` (BYTEA), `created_at`, `created_by`
+  * people columns widened: `forklift_operators`, `workers` 500 chars; `work_manager`, `storekeeper_name` 200
+* **V8:** `package_type.name_en`, `name_ru` (names on English / Russian screens; empty = Hebrew name), filled for CASE, CTN, PAL, CAGE, CRADLE, DRUM
+* **V7:** adds package type `CRADLE` (עריסה) unless it already exists
+* **V6:** adds package type `CTN` (קרטון) unless it already exists
+* **V5:** `mail_contact` — `name`, `email` (unique), `note`, `default_selected`, `sort_order`, `active`
+
+## Environment variables
+
+| Variable | Default |
+|---|---|
+| `DB_URL` | `jdbc:postgresql://localhost:5432/sclad` |
+| `DB_USER` | `sclad` |
+| `DB_PASSWORD` | `sclad` |
+| `PORT` | `8080` |
+| `ADMIN_USERNAME` | `admin` |
+| `ADMIN_PASSWORD` | — (first admin is created only when set, min 8 chars; `local` profile: `admin1234`) |
+| `COOKIE_SECURE` | `true` (set `false` for plain-http local runs) |
+| `MAX_PHOTOS` | `30` (damage photos per report, 0‑200) |
+| `DEFAULT_QTY_PER_LOAD` | `15` |
+| `TALLY_ZONE` | `Asia/Jerusalem` |
+| `MAIL_TRANSPORT` | `smtp` — or `ses` (Amazon SES API with the task role; used on AWS) |
+| `MAIL_SES_REGION` | `us-east-1` |
+| `MAIL_FROM_NAME` | `Tally Report` (AWS: `Tally Report \| דוח טאלי`) |
+| `MAIL_REPLY_TO` | — (optional: where replies go; the sender address has no mailbox) |
+| `SPRING_MAIL_HOST` | — (only for `MAIL_TRANSPORT=smtp`; e-mail is off without it) |
+| `SPRING_MAIL_PORT` | `587` (STARTTLS) |
+| `SPRING_MAIL_USERNAME` / `SPRING_MAIL_PASSWORD` | — (SMTP credentials, e.g. Amazon SES SMTP user) |
+| `MAIL_FROM` | — (sender address; e-mail is off while empty. AWS: `tally@sclad.mnjlabs.com`) |
+
+## Running locally
+
+Without PostgreSQL (H2 file DB in `./data`):
+
+```powershell
+mvn spring-boot:run "-Dspring-boot.run.profiles=local"
+```
+
+With PostgreSQL:
+
+```powershell
+docker compose up -d postgres
+mvn spring-boot:run
+```
+
+Open `http://localhost:8080` and sign in as `admin` / `admin1234` (local profile only). Tests: `mvn test` (service unit tests + full-stack API test on H2).
+
+## Docker
+
+```powershell
+docker compose up --build
+```
+
+## Kubernetes
+
+```powershell
+docker build -t sclad:0.0.1 .
+kubectl apply -f k8s/deployment.yaml
+```
+
+Change the password in the `sclad-db` Secret (or use your secret manager) before applying.
+
+## AWS
+
+Live at **https://sclad.mnjlabs.com** (Squarespace CNAME → shared ALB, ACM certificate via SNI) — same pattern as the
+other mnjlabs services in `us-east-1`. Alternate addresses: https://ot6uhr719b.execute-api.us-east-1.amazonaws.com
+(API Gateway HTTP API `ot6uhr719b`, proxying to CloudFront) and https://d2i99akyuwzndr.cloudfront.net (CloudFront).
+Full resource list, release command and admin password: [`deploy/aws/README.md`](deploy/aws/README.md).
+
+| Piece | Choice |
+|---|---|
+| Image | ECR `mnjlabs/sclad`, built with Jib (no Docker needed) |
+| Runtime | ECS Fargate service `sclad` on cluster `mnjlabs`, 0.5 vCPU / 1 GB, 1 task, rollback on failed deploy |
+| HTTPS / routing | CloudFront `E1I10WSWWQANMN` → ALB port 80 with secret header `X-Sclad-Origin` → rule priority 2 → `sclad-tg`. Also `mnjlabs-alb` host rule `sclad.mnjlabs.com` → `sclad-tg` (HTTP → HTTPS redirect, ACM certificate attached to the 443 listener) |
+| Database | `sclad` database + user on RDS `bearing-pg` (PostgreSQL 18) |
+| Secrets | Secrets Manager `sclad/db-password`, `sclad/admin-password` |
+| Logs | CloudWatch `/ecs/sclad` |
+
+Release: `deploy/aws/deploy.sh`
+
+Current release (2026-12-12): image `mnjlabs/sclad:20261212-2103`, task definition `sclad:12` (task role `sclad-task-role`),
+service worker / build `v16`, database at Flyway `v8`. E-mail **on** through Amazon SES from `tally@sclad.mnjlabs.com`.
+Footer link: https://bunger.mnjlabs.com/.
+Base image: `public.ecr.aws/docker/library/eclipse-temurin:21-jre` (the official image on ECR Public — Jib pulls it
+without a Docker Hub login).
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `Connection refused` on start | PostgreSQL isn't running — `docker compose up -d postgres`, or use the `local` profile |
+| `Schema-validation: missing table` | Flyway didn't run — check `spring.flyway.enabled` and the DB user's rights |
+| 409 on save | Report is closed, or someone else saved it — reload |
+| Hebrew shows as `???` | The client sent non‑UTF‑8 JSON (e.g. `curl` from Git Bash) — send UTF‑8 |
+| `deploy.sh`: Jib `401 Unauthorized for registry-1.docker.io` | A stale Docker Hub login in Docker Desktop's credential store — the base image now comes from ECR Public (`pom.xml`), so no Docker Hub login is needed |
+| `deploy.sh`: "text contents could not be decoded" | The AWS CLI on Windows reads `file://` JSON in the system code page — keep `task-definition.json` ASCII (Hebrew as `\u` escapes); `deploy.sh` writes it that way |
+| E-mail still opens the mail app on AWS | `MAIL_FROM` is empty until the SES domain is verified (log line `E-mail: off (transport ses)`) |
+| `E-mail failed` / 502 with SES | Domain not verified, or the From address is not `tally@sclad.mnjlabs.com` (the task-role policy allows only that address) |
+| Phone shows the old layout / app broken after a release | Fixed in `v16` (see "Releases reaching installed phones"). Check: `curl -H "If-Modified-Since: Thu, 01 Jan 1970 00:00:01 GMT" -o /dev/null -w "%{http_code}" https://sclad.mnjlabs.com/` must print `200` |
+| Package type still in Hebrew on an English / Russian screen | The type has no `name_en` / `name_ru` — fill them in ניהול → סוגי אריזה |
+| Port 8080 busy | `$env:PORT=8081; mvn spring-boot:run` |
+| Tablet still shows the list squeezed beside the form | Old cached page — the fix is in `sw.js` v8; reload once (or close and reopen the installed app) |
+| App shows an old version | The service worker cached it — reload once more, or bump `VERSION` in `sw.js` |
+| Downloaded file is named `=?UTF-8?Q?…?=` | Fixed in v7: the server sends a plain ASCII `filename`, and the page also reads `filename*`. Hard-refresh to get the new page |
+| No "Install" button | Needs HTTPS (or localhost) and a supported browser; on iPhone use Share → Add to Home Screen |
+| "Please sign in" on every call | Session expired (12 h) or cookies blocked — sign in again |
+| 403 on save | Missing `X-XSRF-TOKEN` header (API clients) or a CLERK calling `/api/v1/users` |
+| Nobody can sign in on a new database | `ADMIN_PASSWORD` was not set (min 8 chars) when the app first started — set it and restart |
+| PDF/Word button does nothing | The report must have a container number (it is saved before export); check the snackbar message |
+| E-mail opens the mail app instead of sending | Normal when the server has no SMTP (`mailEnabled:false`); set `SPRING_MAIL_HOST` + `MAIL_FROM` |
+| `/api/...` returns `{"success":false,"message":"not found"}` via CloudFront | Another app's ALB rule matched first — the `X-Sclad-Origin` rule must have a lower priority number than `/api/*` (it is 2) |
+| `Could not find or load main class ...plexus.classworlds...` | `MSYS_NO_PATHCONV=1` was exported in Git Bash — set it only for `aws` commands (as `deploy.sh` does) |
+| Overview PDF shows mixed-up Hebrew/English words | Wrap Latin fragments in `<span dir="ltr">` in `content_he.py` and rebuild |
+| `build.py` prints "No Chrome/Edge found" | Install Chrome or Edge, or open the generated `tally-report-system-*.html` and print to PDF |
+| Forklift driver not in the מלגזן/ים suggestions | The employee needs the job role whose "report field" is מלגזן/ים (ניהול → עובדים → edit), or just type the name as free text |
+| "Package type X is used in N lines" on delete | Untick **active** instead — it disappears from the drop-down but old reports keep it |
+| Photo upload says "only JPEG or PNG" | The phone sent HEIC that the browser could not read — in iPhone settings choose Camera → Formats → Most Compatible, or use "צילום" (the page converts to JPEG) |
+| Photo upload 413 | File over 8 MB — the page shrinks photos first; this only happens through the API |
+| Calculator "Insert" is greyed out | Tap a form field first (count cell, pallets…), then open the calculator; closed reports cannot be changed |
+| New icons / admin menu missing after release | Old cached page — `sw.js` is now v10; reload once |
+| Report stays under "שמורים במכשיר" with **שגיאה** | Hover / long-press the chip for the reason (e.g. the report was closed meanwhile). Open it, fix, and press **שמירה** — or delete the device copy |
+| "Saved on device" reports of another user are not shown | They are kept per user; they appear (and are sent) when that user signs in on this device |
+| E-mail button opens Gmail without the addresses | Server mail is not configured: the addresses are on the clipboard — paste them into "To". Setting `SPRING_MAIL_HOST` + `MAIL_FROM` makes the server send directly |
+| Device copies disappeared | Clearing the browser / site data removes them — send them (☁) before clearing |
+| Wrong language for server errors | The request must send `Accept-Language`; unknown languages fall back to Hebrew |
+
+## Phone layout (≤ 640px)
+
+* **Lines as cards** — the 900px tally table becomes one card per line: number + package type, marks + pallets,
+  quantity per load (− / +), the count boxes (5 per row, 44px tall), then **Итого / סה"כ** with its formula
+  (`4 × 15 + 12 = 72`) and the "+ load" button. Only the lines in use plus one empty line are shown. Remarks work the same way.
+  The DOM is still the table, so counting, saving and exports are identical on every screen.
+* **Live totals** — every tap, + or typed number recalculates the line total and the grand total; both flash on change,
+  and the bottom bar shows the running total (all screens).
+* **No iPhone zoom** — fields use 16px text on touch screens (Safari zooms into smaller fields and stays zoomed).
+* **Bottom bar in one row** — total, PDF / Word / WhatsApp / e-mail, save on device, Save (icon only).
+
+## Releases reaching installed phones
+
+Three things keep the page and its scripts from the same release:
+
+1. **Server — content ETags, no Last-Modified.** Jib dates every file in the image `1970-01-01`, so the browser's
+   "modified since?" check always got **304** and phones kept an old `index.html` next to new scripts (the new
+   `app.js` then failed on elements the old page lacks). `spring.web.resources.cache.use-last-modified=false` plus a
+   `ShallowEtagHeaderFilter` on `/`, `/index.html`, `/sw.js`, `/manifest.webmanifest`, `/js/*`, `/css/*` (`PwaConfig`).
+2. **Service worker** — installs with `cache: 'reload'` and serves the app files network first (4 s timeout, then the
+   saved copy), so offline still works.
+3. **Release check** — `index.html` `<meta name="sclad-build">`, `BUILD` in `app.js` and `VERSION` in `sw.js` must be equal
+   (`BuildVersionTest`). If a phone ever shows a page from another release, `app.js` drops the saved copy and reloads once.
+
+**On every release bump all three** (e.g. `v16` → `v17`); the build fails otherwise.
+

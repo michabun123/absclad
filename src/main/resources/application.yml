@@ -1,0 +1,86 @@
+spring:
+  application:
+    name: sclad
+  web:
+    resources:
+      cache:
+        use-last-modified: false   # the image stamps every file 1970-01-01; see PwaConfig (ETag by content instead)
+  messages:
+    basename: messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/sclad}
+    username: ${DB_USER:sclad}
+    password: ${DB_PASSWORD:sclad}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  mail:                                 # optional: e-mail is on only when SPRING_MAIL_HOST (+ MAIL_FROM) is set
+    port: 587
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 15000
+  servlet:
+    multipart:                          # damage photos: the phone shrinks them to ~300 KB, the server accepts up to 8 MB
+      max-file-size: 8MB
+      max-request-size: 9MB
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  forward-headers-strategy: framework   # behind the AWS load balancer (X-Forwarded-Proto: https)
+  servlet:
+    session:
+      timeout: 12h                      # one working shift
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${COOKIE_SECURE:true}
+
+sclad:
+  tally:
+    default-qty-per-load: ${DEFAULT_QTY_PER_LOAD:15}
+    min-columns: 10
+    max-columns: 40
+    zone: ${TALLY_ZONE:Asia/Jerusalem}
+    max-photos: ${MAX_PHOTOS:30}          # damage photos per report
+  mail:
+    from: ${MAIL_FROM:}                  # e-mail is off while empty
+    from-name: ${MAIL_FROM_NAME:Tally Report}
+    reply-to: ${MAIL_REPLY_TO:}          # optional: where replies go (the sender address has no mailbox)
+    transport: ${MAIL_TRANSPORT:smtp}    # smtp (SPRING_MAIL_HOST) or ses (Amazon SES API with the task role)
+    ses-region: ${MAIL_SES_REGION:us-east-1}
+  admin:
+    username: ${ADMIN_USERNAME:admin}
+    password: ${ADMIN_PASSWORD:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  health:
+    mail:
+      enabled: false                    # an SMTP outage must not take the app out of the load balancer
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.mnjlabs.sclad: INFO

@@ -1,0 +1,99 @@
+{
+  "containerDefinitions": [
+    {
+      "name": "sclad",
+      "image": "876762733422.dkr.ecr.us-east-1.amazonaws.com/mnjlabs/sclad:20261212-2103",
+      "cpu": 0,
+      "portMappings": [
+        {
+          "containerPort": 8080,
+          "hostPort": 8080,
+          "protocol": "tcp"
+        }
+      ],
+      "essential": true,
+      "environment": [
+        {
+          "name": "MAX_PHOTOS",
+          "value": "30"
+        },
+        {
+          "name": "DEFAULT_QTY_PER_LOAD",
+          "value": "15"
+        },
+        {
+          "name": "COOKIE_SECURE",
+          "value": "true"
+        },
+        {
+          "name": "DB_URL",
+          "value": "jdbc:postgresql://bearing-pg.ccn2momooqg6.us-east-1.rds.amazonaws.com:5432/sclad?sslmode=require"
+        },
+        {
+          "name": "DB_USER",
+          "value": "sclad"
+        },
+        {
+          "name": "ADMIN_USERNAME",
+          "value": "admin"
+        },
+        {
+          "name": "TALLY_ZONE",
+          "value": "Asia/Jerusalem"
+        },
+        {
+          "name": "MAIL_TRANSPORT",
+          "value": "ses"
+        },
+        {
+          "name": "MAIL_SES_REGION",
+          "value": "us-east-1"
+        },
+        {
+          "name": "MAIL_FROM_NAME",
+          "value": "Tally Report | \u05d3\u05d5\u05d7 \u05d8\u05d0\u05dc\u05d9"
+        },
+        {
+          "name": "MAIL_FROM",
+          "value": "tally@sclad.mnjlabs.com"
+        }
+      ],
+      "mountPoints": [],
+      "volumesFrom": [],
+      "secrets": [
+        {
+          "name": "DB_PASSWORD",
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:876762733422:secret:sclad/db-password-Ar6bPs"
+        },
+        {
+          "name": "ADMIN_PASSWORD",
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:876762733422:secret:sclad/admin-password-qvXV6A"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/sclad",
+          "awslogs-region": "us-east-1",
+          "awslogs-stream-prefix": "ecs"
+        }
+      },
+      "systemControls": []
+    }
+  ],
+  "family": "sclad",
+  "executionRoleArn": "arn:aws:iam::876762733422:role/ecsTaskExecutionRole",
+  "networkMode": "awsvpc",
+  "volumes": [],
+  "placementConstraints": [],
+  "runtimePlatform": {
+    "cpuArchitecture": "X86_64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "cpu": "512",
+  "memory": "1024",
+  "taskRoleArn": "arn:aws:iam::876762733422:role/sclad-task-role"
+}

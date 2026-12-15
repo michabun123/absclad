@@ -494,9 +494,9 @@ Full resource list, release command and admin password: [`deploy/aws/README.md`]
 Release: `deploy/aws/deploy.sh`
 
 Current release (2026-12-12): image `mnjlabs/sclad:20261212-2103`, task definition `sclad:12` (task role `sclad-task-role`),
-service worker / build `v16`, database at Flyway `v8`. E-mail **on** through Amazon SES from `tally@sclad.mnjlabs.com`.
-**v17 is not deployed yet.** It contains `V9`, which deletes the columns `tally_line.qty_per_load` and `package_type.default_qty` for good:
-take a database snapshot first, and do not roll back to v16 (or let v16 tasks keep saving) after `V9` ran.
+service worker / build `v17` (deployed 15 Dec 2026), database at Flyway `v9`. E-mail **on** through Amazon SES from `tally@sclad.mnjlabs.com`.
+`V9` (v17) deleted the columns `tally_line.qty_per_load` and `package_type.default_qty` for good, so do not roll back to v16:
+it cannot work with this database. RDS snapshot from before the change: `sclad-before-v17-20261215-2225`.
 Footer link: https://bunger.mnjlabs.com/.
 Base image: `public.ecr.aws/docker/library/eclipse-temurin:21-jre` (the official image on ECR Public — Jib pulls it
 without a Docker Hub login).

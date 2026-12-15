@@ -41,6 +41,8 @@ public class DocxReportExporter implements ReportExporter {
 
     private static final String FONT = "Arial";
     private static final String HEAD_BG = "E6E6E6";
+    /** Points the numbered rows may use before the form needs a second page. */
+    private static final float LINES_HEIGHT = 325;
     private static final String MUTED = "5F6368";
     private static final String OTHER = "A0A0A0";   // the direction that was not chosen
     private static final double PHOTO_W = 240;   // points
@@ -56,21 +58,17 @@ public class DocxReportExporter implements ReportExporter {
         try (XWPFDocument doc = new XWPFDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             pageSetup(doc, d.rtl());
 
-            for (int i = 0; i < d.sheets().size(); i++) {
-                titleBlock(doc, d, i);
-                headerBox(doc, d);
-                spacer(doc, d);
-                linesTable(doc, d, d.sheets().get(i));
-                spacer(doc, d);
-                if (i == 0) {
-                    remarksTable(doc, d);
-                    spacer(doc, d);
-                    closingGrid(doc, d);
-                }
-                XWPFParagraph footer = paragraph(doc, d);
-                footer.setSpacingAfter(0);
-                run(footer, d, d.footer(), 7, false, MUTED);
-            }
+            titleBlock(doc, d);
+            headerBox(doc, d);
+            spacer(doc, d);
+            linesTable(doc, d);
+            spacer(doc, d);
+            remarksTable(doc, d);
+            spacer(doc, d);
+            closingGrid(doc, d);
+            XWPFParagraph footer = paragraph(doc, d);
+            footer.setSpacingAfter(0);
+            run(footer, d, d.footer(), 7, false, MUTED);
             if (!d.photos().isEmpty()) {
                 XWPFParagraph h = paragraph(doc, d);
                 h.setPageBreak(true);
@@ -113,12 +111,10 @@ public class DocxReportExporter implements ReportExporter {
 
     // ------------------------------------------------------------------ blocks
 
-    private void titleBlock(XWPFDocument doc, ReportDocument d, int sheet) {
+    private void titleBlock(XWPFDocument doc, ReportDocument d) {
         XWPFParagraph info = paragraph(doc, d);
-        info.setPageBreak(sheet > 0);
         info.setSpacingAfter(0);
-        String page = d.page() + (d.sheets().size() > 1 ? " (" + (sheet + 1) + "/" + d.sheets().size() + ")" : "");
-        run(info, d, d.title() + "   ·   " + d.status() + "   ·   " + page, 9, false, null);
+        run(info, d, d.title() + "   ·   " + d.status() + "   ·   " + d.page(), 9, false, null);
 
         latin(centered(doc), "TALLY REPORT", 17, true).setUnderline(UnderlinePatterns.SINGLE);
         XWPFParagraph direction = centered(doc);
@@ -189,8 +185,9 @@ public class DocxReportExporter implements ReportExporter {
         text(row.getCell(cell + 1), d, f.value(), 9, true, null, null);
     }
 
-    private void linesTable(XWPFDocument doc, ReportDocument d, ReportDocument.Sheet sheet) {
-        int cols = sheet.headers().size();
+    private void linesTable(XWPFDocument doc, ReportDocument d) {
+        ReportDocument.PackageTable table = d.table();
+        int cols = table.headers().size();
         int totalCol = cols - 2;
         double[] w = new double[cols];
         Arrays.fill(w, 2.7);
@@ -200,7 +197,7 @@ public class DocxReportExporter implements ReportExporter {
         w[totalCol] = 4.4;
         w[cols - 1] = 7;
         double sum = Arrays.stream(w).sum();
-        XWPFTable t = formTable(doc, sheet.rows().size() + 3, cols);
+        XWPFTable t = formTable(doc, table.rows().size() + 3, cols);
         widths(t, cols, i -> w[i]);
 
         // two header rows: "package count" over the count columns, the other titles merged downwards
@@ -208,9 +205,9 @@ public class DocxReportExporter implements ReportExporter {
         XWPFTableRow sub = t.getRow(1);
         for (int c = 0; c < cols; c++) {
             if (c >= 3 && c <= totalCol) {
-                head(sub.getCell(c), d, sheet.headers().get(c));
+                head(sub.getCell(c), d, table.headers().get(c));
             } else {
-                head(top.getCell(c), d, sheet.headers().get(c));
+                head(top.getCell(c), d, table.headers().get(c));
                 head(sub.getCell(c), d, "");
                 merge(top.getCell(c), STMerge.RESTART);
                 merge(sub.getCell(c), STMerge.CONTINUE);
@@ -221,21 +218,25 @@ public class DocxReportExporter implements ReportExporter {
         top.setRepeatHeader(true);
         sub.setRepeatHeader(true);
 
-        for (int r = 0; r < sheet.rows().size(); r++) {
+        for (int r = 0; r < table.rows().size(); r++) {
             XWPFTableRow row = t.getRow(r + 2);
-            height(row);
+            height(row, Math.round(20 * table.rowHeight(17.5f, LINES_HEIGHT)));
+            int lanes = table.lanes(r);
             for (int c = 0; c < cols; c++) {
-                XWPFParagraph p = text(row.getCell(c), d, sheet.rows().get(r).get(c), 8, c == totalCol, null, null);
+                XWPFParagraph p = text(row.getCell(c), d, table.rows().get(r).get(c), 8, c == totalCol, null, null);
                 if (c != 2) {
                     p.setAlignment(ParagraphAlignment.CENTER);
                 }
+                if (c < 3 && lanes != 1) {
+                    merge(row.getCell(c), lanes == 0 ? STMerge.CONTINUE : STMerge.RESTART);
+                }
             }
         }
-        XWPFTableRow totals = t.getRow(sheet.rows().size() + 2);
-        text(totals.getCell(0), d, sheet.totalsRow().get(0), 11, true, null, null)
+        XWPFTableRow totals = t.getRow(table.rows().size() + 2);
+        text(totals.getCell(0), d, table.totalsRow().get(0), 11, true, null, null)
                 .setAlignment(d.rtl() ? ParagraphAlignment.START : ParagraphAlignment.END);      // next to the totals
         for (int c = totalCol; c < cols; c++) {
-            text(totals.getCell(c), d, sheet.totalsRow().get(c), 10, true, null, null).setAlignment(ParagraphAlignment.CENTER);
+            text(totals.getCell(c), d, table.totalsRow().get(c), 10, true, null, null).setAlignment(ParagraphAlignment.CENTER);
         }
         span(totals, 0, totalCol, Arrays.stream(w, 0, totalCol).sum() / sum);
     }
@@ -332,7 +333,11 @@ public class DocxReportExporter implements ReportExporter {
 
     /** Room to write by hand (0.62 cm) and no row cut in half by a page break. */
     private static void height(XWPFTableRow row) {
-        row.setHeight(350);
+        height(row, 350);
+    }
+
+    private static void height(XWPFTableRow row, int twips) {
+        row.setHeight(twips);
         row.setHeightRule(TableRowHeightRule.AT_LEAST);
         row.setCantSplitRow(true);
     }

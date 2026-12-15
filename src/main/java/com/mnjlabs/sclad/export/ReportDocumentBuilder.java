@@ -28,11 +28,7 @@ public class ReportDocumentBuilder {
     /** Same size as the paper form: 15 lines, 10 count columns, 7 remark rows on one A4 portrait page. */
     static final int MIN_ROWS = 15;
     static final int MIN_REMARK_ROWS = 7;
-    static final int COLUMNS_PER_SHEET = 10;
-    /** Keep "1-23" in one piece and in this order inside a narrow Hebrew column title. */
-    private static final String LTR = "\u200E";
-    private static final String NB_HYPHEN = "\u2011";
-
+    static final int LOADS_PER_LANE = 10;
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
@@ -76,12 +72,14 @@ public class ReportDocumentBuilder {
                 field(l, "unloadingDate", date(r.unloadingDate())));
 
         List<TallyLineResponse> lines = r.lines() == null ? List.of() : r.lines();
-        List<ReportDocument.Sheet> sheets = sheets(l, lines, r.totalPackages(), r.totalPallets());
+        ReportDocument.PackageTable table = packageTable(l, lines, r.totalPackages(), r.totalPallets());
 
         List<List<String>> remarkRows = new ArrayList<>();
         List<TallyRemarkResponse> remarks = r.remarks() == null ? List.of() : r.remarks();
         remarks.forEach(x -> remarkRows.add(List.of(String.valueOf(x.lineNo()), nvl(x.damageRemark()), nvl(x.quantityRemark()))));
-        while (remarkRows.size() < MIN_REMARK_ROWS) {
+        // rows needed by long lines are taken from the empty remark rows, so the form stays on one page
+        int minRemarks = Math.max(2, MIN_REMARK_ROWS - (table.rows().size() - MIN_ROWS));
+        while (remarkRows.size() < minRemarks) {
             remarkRows.add(List.of(String.valueOf(remarkRows.size() + 1), "", ""));
         }
 
@@ -103,53 +101,56 @@ public class ReportDocumentBuilder {
                 photoCaption(l, img, remarks), img.contentType(), img.data(), img.width(), img.height())).toList();
 
         return new ReportDocument(rtl, title, nvl(props.companyName()), r.direction() == Direction.EXPORT, status, page,
-                header, l.get("label.packages"), sheets, l.get("label.remarks"),
+                header, l.get("label.packages"), table, l.get("label.remarks"),
                 List.of(l.get("label.serial"), l.get("label.damageRemarks"), l.get("label.quantityRemarks")),
                 remarkRows, l.get("label.closing"), closing, footer, l.get("label.photos"), photos);
     }
 
     /**
-     * Ten count columns fit an A4 portrait page. A line with more loads continues on the next sheet (columns 11-20, ...),
-     * as clerks do on paper. Every sheet shows the full row totals; with several sheets the title says what they cover.
+     * Ten count columns fit an A4 portrait page. A line with more loads goes on in the row below (a "lane" of ten),
+     * the last lane carries the line total. All lines of the report stay together on one page as long as they fit.
      */
-    private static List<ReportDocument.Sheet> sheets(Labels l, List<TallyLineResponse> lines, int totalPackages, int totalPallets) {
-        int widest = lines.stream().mapToInt(x -> x.counts() == null ? 0 : x.counts().size()).max().orElse(0);
-        int count = Math.max(1, (widest + COLUMNS_PER_SHEET - 1) / COLUMNS_PER_SHEET);
-        String total = l.get("label.total") + (count > 1 ? " " + LTR + "1" + NB_HYPHEN + widest : "");
-        List<ReportDocument.Sheet> sheets = new ArrayList<>();
-        for (int s = 0; s < count; s++) {
-            int from = s * COLUMNS_PER_SHEET;
-            List<String> headers = new ArrayList<>(List.of(l.get("label.lineNo"), l.get("label.packageType"), l.get("label.marks")));
-            for (int i = 1; i <= COLUMNS_PER_SHEET; i++) {
-                headers.add(String.valueOf(from + i));
-            }
-            headers.add(total);
-            headers.add(l.get("label.pallets"));
-
-            // numbered like the form: a gap between used lines stays an empty numbered row
-            List<List<String>> rows = new ArrayList<>();
-            int last = Math.max(MIN_ROWS, lines.stream().mapToInt(TallyLineResponse::lineNo).max().orElse(0));
-            for (int no = 1; no <= last; no++) {
-                int lineNo = no;
-                rows.add(lines.stream().filter(x -> x.lineNo() == lineNo).findFirst()
-                        .map(x -> row(x, from)).orElseGet(() -> blankRow(String.valueOf(lineNo), headers.size())));
-            }
-            List<String> totals = blankRow(l.get("label.total"), headers.size());
-            totals.set(totals.size() - 2, String.valueOf(totalPackages));
-            totals.set(totals.size() - 1, String.valueOf(totalPallets));
-            sheets.add(new ReportDocument.Sheet(List.copyOf(headers), rows, totals));
+    private static ReportDocument.PackageTable packageTable(Labels l, List<TallyLineResponse> lines,
+                                                            int totalPackages, int totalPallets) {
+        List<String> headers = new ArrayList<>(List.of(l.get("label.lineNo"), l.get("label.packageType"), l.get("label.marks")));
+        for (int i = 1; i <= LOADS_PER_LANE; i++) {
+            headers.add(String.valueOf(i));
         }
-        return sheets;
+        headers.add(l.get("label.total"));
+        headers.add(l.get("label.pallets"));
+
+        // numbered like the form: a gap between used lines stays an empty numbered row, the rest is filled up to 15 rows
+        List<List<String>> rows = new ArrayList<>();
+        int last = lines.stream().mapToInt(TallyLineResponse::lineNo).max().orElse(0);
+        for (int no = 1; no <= last || rows.size() < MIN_ROWS; no++) {
+            int lineNo = no;
+            lines.stream().filter(x -> x.lineNo() == lineNo).findFirst().ifPresentOrElse(
+                    x -> rows.addAll(lanes(x, headers.size())),
+                    () -> rows.add(blankRow(String.valueOf(lineNo), headers.size())));
+        }
+        List<String> totals = blankRow(l.get("label.total"), headers.size());
+        totals.set(totals.size() - 2, String.valueOf(totalPackages));
+        totals.set(totals.size() - 1, String.valueOf(totalPallets));
+        return new ReportDocument.PackageTable(List.copyOf(headers), rows, totals);
     }
 
-    private static List<String> row(TallyLineResponse line, int from) {
-        List<String> row = new ArrayList<>(List.of(String.valueOf(line.lineNo()), nvl(line.packageType()), nvl(line.marks())));
-        for (int i = from; i < from + COLUMNS_PER_SHEET; i++) {
-            row.add(line.counts() != null && i < line.counts().size() ? nvl(line.counts().get(i)) : "");
+    private static List<List<String>> lanes(TallyLineResponse line, int width) {
+        List<Integer> counts = line.counts() == null ? List.of() : line.counts();
+        int lanes = Math.max(1, (counts.size() + LOADS_PER_LANE - 1) / LOADS_PER_LANE);
+        List<List<String>> rows = new ArrayList<>();
+        for (int lane = 0; lane < lanes; lane++) {
+            List<String> row = blankRow("", width);
+            for (int i = 0; i < LOADS_PER_LANE && lane * LOADS_PER_LANE + i < counts.size(); i++) {
+                row.set(3 + i, nvl(counts.get(lane * LOADS_PER_LANE + i)));
+            }
+            rows.add(row);
         }
-        row.add(String.valueOf(line.total()));
-        row.add(nvl(line.pallets()));
-        return row;
+        rows.get(0).set(0, String.valueOf(line.lineNo()));
+        rows.get(0).set(1, nvl(line.packageType()));
+        rows.get(0).set(2, nvl(line.marks()));
+        rows.get(lanes - 1).set(width - 2, String.valueOf(line.total()));
+        rows.get(lanes - 1).set(width - 1, nvl(line.pallets()));
+        return rows;
     }
 
     private static List<String> blankRow(String first, int width) {

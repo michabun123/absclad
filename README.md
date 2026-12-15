@@ -167,8 +167,9 @@ the PDF or Word file itself.
 * Order of the paper form: TALLY REPORT, IMPORT / EXPORT (the direction of the report is bold and underlined), company,
   header box, 15 lines × 10 count columns, totals, 7 remarks, closing fields.
 * The numbered tables run left to right in every language, as on the Hebrew paper; the field boxes follow the language.
-* **More than 10 loads on a line:** the columns continue on further sheets (11–20, 21–30, …), marked `(2/3)`.
-  Every sheet shows the total of the whole line; its title says which loads it covers (`1‑23`).
+* **More than 10 loads on a line:** the line takes several rows ("lanes") of ten in the same table, e.g. 22 loads = 10 + 10 + 2.
+  Line number, type and marks are merged over the lanes; the last lane shows the line total and the pallets.
+  Same for every package type. Rows get lower when needed, so about 25 rows still fit on one page.
 * Photos are printed two per row on pages after the form.
 
 ### Export / import a report file
@@ -534,7 +535,7 @@ without a Docker Hub login).
 | Photo upload says "only JPEG or PNG" | The phone sent HEIC that the browser could not read — in iPhone settings choose Camera → Formats → Most Compatible, or use "צילום" (the page converts to JPEG) |
 | Photo upload 413 | File over 8 MB — the page shrinks photos first; this only happens through the API |
 | "This is not a tally report file" on import | Only `.json` files made by **Export** (format `sclad-tally-report`, version 1) can be imported; PDF and Word files cannot |
-| The printed form has more than one page | A line has more than 10 loads (one sheet per 10), there are photos, or long remarks need more height |
+| The printed form has more than one page | There are very many loads (more than about 25 rows of ten), there are photos, or long remarks need more height |
 | Calculator "Insert" is greyed out | Tap a form field first (count cell, pallets…), then open the calculator; closed reports cannot be changed |
 | New icons / admin menu missing after release | Old cached page — `sw.js` is now v10; reload once |
 | Report stays under "שמורים במכשיר" with **שגיאה** | Hover / long-press the chip for the reason (e.g. the report was closed meanwhile). Open it, fix, and press **שמירה** — or delete the device copy |

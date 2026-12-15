@@ -27,7 +27,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * A4 portrait PDF laid out like the paper TALLY REPORT form, one page per ten count columns. Hebrew runs right-to-left through
+ * A4 portrait PDF laid out like the paper TALLY REPORT form, lines with more than ten loads take several rows. Hebrew runs right-to-left through
  * {@link PdfWriter#RUN_DIRECTION_RTL}; English and Russian use LTR with bidi so Hebrew values still read correctly.
  * DejaVu Sans (from the jasperreports-fonts jar) covers Hebrew, Cyrillic and Latin and is embedded.
  */
@@ -38,6 +38,8 @@ public class PdfReportExporter implements ReportExporter {
     private static final String FONT_DIR = "/net/sf/jasperreports/fonts/dejavu/";
 
     private static final Color HEAD_BG = new Color(0xe6, 0xe6, 0xe6);
+    /** Points the numbered rows may use before the form needs a second page. */
+    private static final float LINES_HEIGHT = 365;
     private static final Color GRID = new Color(0x33, 0x33, 0x33);
     private static final Color MUTED = new Color(0x5f, 0x63, 0x68);
     private static final float PHOTO_W = 250;
@@ -66,19 +68,12 @@ public class PdfReportExporter implements ReportExporter {
             pdf.addTitle(d.title() + " " + d.status());
             pdf.addCreator("sclad");
             pdf.open();
-            for (int i = 0; i < d.sheets().size(); i++) {
-                if (i > 0) {
-                    pdf.newPage();
-                }
-                pdf.add(titleBlock(d, i));
-                pdf.add(headerBox(d));
-                pdf.add(linesTable(d, d.sheets().get(i)));
-                if (i == 0) {
-                    pdf.add(remarksTable(d));
-                    pdf.add(closingGrid(d));
-                }
-                pdf.add(footer(d));
-            }
+            pdf.add(titleBlock(d));
+            pdf.add(headerBox(d));
+            pdf.add(linesTable(d));
+            pdf.add(remarksTable(d));
+            pdf.add(closingGrid(d));
+            pdf.add(footer(d));
             if (!d.photos().isEmpty()) {
                 pdf.newPage();
                 pdf.add(sectionTitle(d, d.photosTitle() + " (" + d.photos().size() + ")"));
@@ -94,15 +89,14 @@ public class PdfReportExporter implements ReportExporter {
     // ------------------------------------------------------------------ blocks
 
     /** TALLY REPORT, IMPORT / EXPORT (the report's direction in bold) and the company, as printed on the paper form. */
-    private PdfPTable titleBlock(ReportDocument d, int sheet) {
+    private PdfPTable titleBlock(ReportDocument d) {
         PdfPTable t = table(d, new float[]{1.2f, 3, 1.2f});
         Font small = new Font(regular, 8.5f);
-        String page = d.page() + (d.sheets().size() > 1 ? "  (" + (sheet + 1) + "/" + d.sheets().size() + ")" : "");
         t.addCell(cell(d, d.title(), new Font(bold, 9.5f), null));
         PdfPCell title = cell(d, "TALLY REPORT", new Font(bold, 17, Font.UNDERLINE), null);
         title.setHorizontalAlignment(Element.ALIGN_CENTER);
         t.addCell(title);
-        PdfPCell pageCell = cell(d, page, small, null);
+        PdfPCell pageCell = cell(d, d.page(), small, null);
         pageCell.setHorizontalAlignment(Element.ALIGN_RIGHT);         // the trailing side: mirrored in a right-to-left cell
         t.addCell(pageCell);
 
@@ -159,8 +153,9 @@ public class PdfReportExporter implements ReportExporter {
         return value;
     }
 
-    private PdfPTable linesTable(ReportDocument d, ReportDocument.Sheet sheet) {
-        int cols = sheet.headers().size();
+    private PdfPTable linesTable(ReportDocument d) {
+        ReportDocument.PackageTable table = d.table();
+        int cols = table.headers().size();
         int totalCol = cols - 2;
         float[] widths = new float[cols];
         Arrays.fill(widths, 2.7f);
@@ -175,31 +170,37 @@ public class PdfReportExporter implements ReportExporter {
         Font strong = new Font(bold, 8.5f);
 
         for (int i = 0; i < 3; i++) {
-            t.addCell(head(d, sheet.headers().get(i), head, 1, 2));
+            t.addCell(head(d, table.headers().get(i), head, 1, 2));
         }
         t.addCell(head(d, d.packagesTitle(), head, totalCol - 2, 1));
-        t.addCell(head(d, sheet.headers().get(cols - 1), head, 1, 2));
+        t.addCell(head(d, table.headers().get(cols - 1), head, 1, 2));
         for (int i = 3; i <= totalCol; i++) {
-            t.addCell(head(d, sheet.headers().get(i), head, 1, 1));
+            t.addCell(head(d, table.headers().get(i), head, 1, 1));
         }
         t.setHeaderRows(2);
-        for (List<String> row : sheet.rows()) {
-            for (int i = 0; i < cols; i++) {
+        float height = table.rowHeight(18.5f, LINES_HEIGHT);
+        for (int r = 0; r < table.rows().size(); r++) {
+            List<String> row = table.rows().get(r);
+            int lanes = table.lanes(r);
+            for (int i = lanes == 0 ? 3 : 0; i < cols; i++) {             // a follow-up lane: cells 0-2 come from above
                 PdfPCell c = bordered(cell(d, row.get(i), i == totalCol ? strong : body, null));
                 c.setPadding(2);
-                c.setMinimumHeight(18.5f);
+                c.setMinimumHeight(height);
+                if (i < 3) {
+                    c.setRowspan(lanes);
+                }
                 if (i != 2) {
                     c.setHorizontalAlignment(Element.ALIGN_CENTER);
                 }
                 t.addCell(c);
             }
         }
-        PdfPCell label = bordered(cell(d, sheet.totalsRow().get(0), new Font(bold, 11), null));
+        PdfPCell label = bordered(cell(d, table.totalsRow().get(0), new Font(bold, 11), null));
         label.setColspan(totalCol);
         label.setHorizontalAlignment(d.rtl() ? Element.ALIGN_LEFT : Element.ALIGN_RIGHT);   // next to the totals
         t.addCell(label);
         for (int i = totalCol; i < cols; i++) {
-            PdfPCell c = bordered(cell(d, sheet.totalsRow().get(i), new Font(bold, 10), null));
+            PdfPCell c = bordered(cell(d, table.totalsRow().get(i), new Font(bold, 10), null));
             c.setHorizontalAlignment(Element.ALIGN_CENTER);
             t.addCell(c);
         }

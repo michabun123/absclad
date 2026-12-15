@@ -10,8 +10,7 @@ import java.util.List;
  * @param company      company line of the paper form, may be empty
  * @param export       direction of the report: false = IMPORT, true = EXPORT
  * @param header       the 13 fields of the header box, in the order of the paper form
- * @param sheets       the package table cut into printed sheets of ten count columns (A4 portrait); the first
- *                     sheet also carries remarks and closing, the others continue the columns
+ * @param table        the package table; a line with more than ten loads takes several rows ("lanes")
  * @param closing      nine fields, three per row like the paper form
  * @param photos       damage photos with a ready caption ("Line 2 · torn carton"); empty = no photo page
  */
@@ -24,7 +23,7 @@ public record ReportDocument(
         String page,
         List<Field> header,
         String packagesTitle,
-        List<Sheet> sheets,
+        PackageTable table,
         String remarksTitle,
         List<String> remarkHeaders,
         List<List<String>> remarkRows,
@@ -39,10 +38,28 @@ public record ReportDocument(
 
     /**
      * @param headers   line no, package type, marks, ten count columns, total, pallets
-     * @param rows      same width as {@code headers}
+     * @param rows      same width as {@code headers}; a row without a line number is the next lane of the line above:
+     *                  its first three cells are merged upwards and the line total stands in the last lane
      * @param totalsRow same width as {@code headers}: label first, totals in the last two cells
      */
-    public record Sheet(List<String> headers, List<List<String>> rows, List<String> totalsRow) {
+    public record PackageTable(List<String> headers, List<List<String>> rows, List<String> totalsRow) {
+
+        /** How many rows the line starting at {@code row} takes; 0 for a follow-up lane. */
+        public int lanes(int row) {
+            if (rows.get(row).get(0).isEmpty()) {
+                return 0;
+            }
+            int end = row + 1;
+            while (end < rows.size() && rows.get(end).get(0).isEmpty()) {
+                end++;
+            }
+            return end - row;
+        }
+
+        /** Row height in points: the paper's height, less when many lanes have to fit on the same page. */
+        public float rowHeight(float normal, float available) {
+            return Math.max(12.5f, Math.min(normal, available / rows.size()));
+        }
     }
 
     /** An embedded image; {@code width}/{@code height} in pixels keep the aspect ratio when scaled to fit. */

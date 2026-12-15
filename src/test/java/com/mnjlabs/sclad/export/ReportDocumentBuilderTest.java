@@ -41,8 +41,7 @@ class ReportDocumentBuilderTest {
         assertThat(d.rtl()).isTrue();
         assertThat(d.title()).isEqualTo("דוח טאלי");
         assertThat(d.company()).isEqualTo("ACME Terminals Ltd.");
-        assertThat(d.sheets()).hasSize(1);
-        ReportDocument.Sheet sheet = d.sheets().get(0);
+        ReportDocument.PackageTable sheet = d.table();
         assertThat(sheet.headers()).hasSize(3 + 10 + 2);   // no, type, marks + 10 counts + total, pallets
         assertThat(sheet.rows()).hasSize(15).allSatisfy(r -> assertThat(r).hasSameSizeAs(sheet.headers()));
         assertThat(sheet.rows().get(0)).startsWith("1", "CASE", "ACME/1", "15", "15", "10");
@@ -53,17 +52,23 @@ class ReportDocumentBuilderTest {
     }
 
     @Test
-    void continuesLongLinesOnMoreSheetsAndUsesTheRequestLanguage() {
+    void splitsLongLinesIntoLanesOnOnePageAndUsesTheRequestLanguage() throws java.io.IOException {
         List<Integer> many = Collections.nCopies(25, 15);
         ReportDocument d = builder.build(report(List.of(new TallyLineResponse(1, "PAL", null, many, 375, 25, 25))),
                 Locale.ENGLISH);
 
         assertThat(d.rtl()).isFalse();
-        assertThat(d.sheets()).hasSize(3);                               // columns 1-10, 11-20, 21-30
-        ReportDocument.Sheet last = d.sheets().get(2);
-        assertThat(last.headers()).contains("21", "30", "Total \u200E1\u201125").doesNotContain("20");
-        assertThat(last.rows().get(0)).containsExactly("1", "PAL", "", "15", "15", "15", "15", "15", "", "", "", "", "",
-                "375", "25");
+        ReportDocument.PackageTable t = d.table();
+        assertThat(t.rows()).hasSize(15);                                // still the size of the paper form
+        assertThat(t.rows().get(0)).startsWith("1", "PAL", "", "15").endsWith("15", "", "");
+        assertThat(t.rows().get(1)).startsWith("", "", "", "15").endsWith("15", "", "");
+        assertThat(t.rows().get(2)).containsExactly("", "", "", "15", "15", "15", "15", "15", "", "", "", "", "",
+                "375", "25");                                            // the last lane carries the line total
+        assertThat(t.rows().get(3).get(0)).isEqualTo("2");
+        assertThat(t.lanes(0)).isEqualTo(3);
+        assertThat(t.lanes(1)).isZero();
+        assertThat(t.lanes(3)).isEqualTo(1);
+        assertThat(new com.lowagie.text.pdf.PdfReader(new PdfReportExporter().export(d)).getNumberOfPages()).isEqualTo(1);
         assertThat(d.export()).isFalse();
         assertThat(d.header()).anySatisfy(f -> {
             assertThat(f.label()).isEqualTo("Unloading date");

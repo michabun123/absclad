@@ -9,7 +9,7 @@
 | Certificate | ACM `sclad.mnjlabs.com` (DNS validation, ISSUED, attached to the 443 listener as an SNI certificate) |
 | AWS link | API Gateway HTTP API `ot6uhr719b` → **https://ot6uhr719b.execute-api.us-east-1.amazonaws.com**. Routes `ANY /` and `ANY /{proxy+}`, HTTP_PROXY integrations to the CloudFront URL, stage `$default` auto-deploy. Delete with `aws apigatewayv2 delete-api --api-id ot6uhr719b`. |
 | HTTPS front door (works today) | CloudFront `E1I10WSWWQANMN` → **https://d2i99akyuwzndr.cloudfront.net**. Origin = ALB port 80 with a secret header `X-Sclad-Origin`; ALB HTTP rule **priority 2** forwards requests carrying that header to `sclad-tg`. Cache policy *CachingDisabled*, origin request policy *AllViewerExceptHostHeader* (cookies, CSRF header and `Accept-Language` reach the app). |
-| Database | RDS `bearing-pg` (PostgreSQL 18), database `sclad`, user `sclad` — created by task `sclad-dbinit` (`dbinit-task.json`) |
+| Database | RDS `bearing-pg` (PostgreSQL 18, automatic backups 14 days, deletion protection on, Single-AZ), database `sclad`, user `sclad` — created by task `sclad-dbinit` (`dbinit-task.json`) |
 | Secrets | `sclad/db-password`, `sclad/admin-password` (read by `ecsTaskExecutionRole` via inline policy `sclad-secrets-read`) |
 | Logs | CloudWatch `/ecs/sclad` (30 days) |
 

@@ -5,7 +5,7 @@
  * (BUILD here = VERSION in sw.js; BuildVersionTest keeps the three equal). A phone that still shows an older page
  * would break on elements that page does not have, so the app drops its saved copy and reloads once.
  */
-const BUILD = 'v16';
+const BUILD = 'v17';
 (() => {
     const page = document.querySelector('meta[name="sclad-build"]')?.content;
     if (page === BUILD) { sessionStorage.removeItem('sclad.reloadedFor'); return; }
@@ -24,15 +24,14 @@ const API = '/api/v1/tally-reports';
 const ROWS = 15;
 // tally settings — replaced by /api/v1/settings after sign-in (cached for offline use)
 let settings = normaliseSettings(JSON.parse(localStorage.getItem('sclad.settings') || 'null')
-    ?? {packageTypes: ['CASE', 'PAL', 'CAGE'], defaultQtyPerLoad: 15, minColumns: 10, maxColumns: 40});
+    ?? {packageTypes: ['CASE', 'PAL', 'CAGE'], minColumns: 10, maxColumns: 40});
 
-/** Package types are objects {code, name, icon, defaultQty}; older cached settings had plain codes. */
+/** Package types are objects {code, name, icon}; older cached settings had plain codes. */
 function normaliseSettings(s) {
     s.packageTypes = (s.packageTypes ?? []).map(p => typeof p === 'string' ? {code: p} : p);
     return s;
 }
 const packageType = code => settings.packageTypes.find(p => p.code === code);
-const typeQty = code => packageType(code)?.defaultQty ?? settings.defaultQtyPerLoad;
 let cols = settings.minColumns;
 const REMARK_ROWS = 8;
 const YES_NO = ['cleaningDone', 'hazmatLabelsRemoved', 'weighed', 'sorted'];
@@ -54,11 +53,6 @@ function buildLines() {
                 <td class="no">${r}</td>
                 <td class="type"><select data-f="packageType" data-i18n-aria="packageType"></select></td>
                 <td class="marks"><input data-f="marks" data-i18n-aria="marks"></td>
-                <td class="qty-cell"><div class="stepper">
-                    <button type="button" class="step" data-step="-1" tabindex="-1" aria-label="-1"><span class="msr">remove</span></button>
-                    <input type="number" min="1" max="999" inputmode="numeric" data-f="qtyPerLoad" class="qty" data-i18n-aria="qtyPerLoad">
-                    <button type="button" class="step" data-step="1" tabindex="-1" aria-label="+1"><span class="msr">add</span></button>
-                </div></td>
                 <td class="add"><button type="button" class="add-load" data-i18n-title="addLoad" tabindex="-1"><span class="msr">add</span></button></td>
                 <td class="total">0</td>
                 <td class="pal"><input type="number" min="0" inputmode="numeric" data-f="pallets" data-i18n-aria="pallets"></td>
@@ -67,12 +61,8 @@ function buildLines() {
     fillPackageTypes();
     setColumns(settings.minColumns);
 
-    // choosing a package type with its own default (e.g. CAGE = 4) sets the quantity per load
     body.addEventListener('change', e => {
-        if (e.target.dataset.f !== 'packageType') return;
-        const p = packageType(e.target.value);
-        if (p?.defaultQty) $('[data-f=qtyPerLoad]', e.target.closest('tr')).value = p.defaultQty;
-        recalc();
+        if (e.target.dataset.f === 'packageType') recalc();
     });
     body.addEventListener('input', e => {
         const tr = e.target.closest('tr');
@@ -84,37 +74,16 @@ function buildLines() {
         }
         recalc();
     });
-    // tap an empty count cell -> it gets the row's quantity per load
+    // tap an empty count cell -> it is ready for the count of that load (each load differs: 32, then 34)
     body.addEventListener('click', e => {
         const cell = e.target.closest('input[data-c]');
         if (cell && cell.value === '' && !form.classList.contains('readonly')) {
-            fillCell(cell);
-            cell.select();
+            rowTouched(cell.closest('tr'));
+            autoStartTime();
         }
         const add = e.target.closest('.add-load');
         if (add && !form.classList.contains('readonly')) addLoad(add.closest('tr'));
     });
-    // − / + on the quantity per load (e.g. 15 → 25 for a bigger load); hold the button to count fast
-    let repeat;
-    const stop = () => clearTimeout(repeat);
-    body.addEventListener('pointerdown', e => {
-        const btn = e.target.closest('.step');
-        if (!btn || form.classList.contains('readonly')) return;
-        e.preventDefault();
-        const tr = btn.closest('tr');
-        const step = Number(btn.dataset.step);
-        const tick = delay => { stepQty(tr, step); repeat = setTimeout(() => tick(Math.max(60, delay * 0.8)), delay); };
-        tick(450);
-    });
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => body.addEventListener(ev, stop));
-}
-
-/** Change a row's quantity per load by ±1 (1..999). New loads use the new quantity; counted loads stay as they are. */
-function stepQty(tr, step) {
-    rowTouched(tr);
-    const qty = $('[data-f=qtyPerLoad]', tr);
-    qty.value = Math.min(999, Math.max(1, (Number(qty.value) || typeQty($('[data-f=packageType]', tr).value)) + step));
-    recalc();
 }
 
 /** The package type's name in the screen language (English / Russian names fall back to the Hebrew one). */
@@ -139,7 +108,7 @@ function setColumns(n) {
     head.innerHTML = Array.from({length: cols}, (_, i) => `<th class="c-cnt">${i + 1}</th>`).join('')
         + '<th class="c-add"></th><th class="c-tot" data-i18n="total"></th>';
     $('#countsHeader').colSpan = cols + 2;
-    $('#sumLabel').colSpan = 4 + cols + 1;
+    $('#sumLabel').colSpan = 3 + cols + 1;   // lineNo + type + marks, then the count columns and the "+"
     document.querySelectorAll('#linesBody tr').forEach(tr => {
         const r = tr.dataset.line;
         const existing = [...tr.querySelectorAll('[data-c]')].map(i => i.value);
@@ -148,7 +117,7 @@ function setColumns(n) {
         for (let i = 0; i < cols; i++) {
             const td = document.createElement('td');
             td.className = 'cnt';
-            td.innerHTML = `<input type="number" min="0" inputmode="numeric" data-c="${i}" aria-label="${r}.${i + 1}">`;
+            td.innerHTML = `<input type="number" min="0" inputmode="numeric" placeholder=" " data-c="${i}" aria-label="${r}.${i + 1}">`;
             td.firstChild.value = existing[i] ?? '';
             anchor.before(td);
         }
@@ -165,7 +134,6 @@ function labelCells() {
     const label = (sel, key) => document.querySelectorAll(sel).forEach(td => { td.dataset.label = t(key); });
     label('#linesBody td.type', 'packageType');
     label('#linesBody td.marks', 'marks');
-    label('#linesBody td.qty-cell', 'qtyPerLoad');
     label('#linesBody td.pal', 'pallets');
     label('#linesBody td.total', 'total');
     label('#grandTotal', 'totalPackages');
@@ -185,25 +153,14 @@ function markSpareLines() {
 }
 
 function rowCounts(tr) { return [...tr.querySelectorAll('[data-c]')]; }
-function qtyOf(tr) { return Number($('[data-f=qtyPerLoad]', tr).value) || typeQty($('[data-f=packageType]', tr).value); }
 
-/** First input on a row: default package type and quantity per load. */
+/** First input on a row: default package type. */
 function rowTouched(tr) {
-    const type = $('[data-f=packageType]', tr), qty = $('[data-f=qtyPerLoad]', tr);
+    const type = $('[data-f=packageType]', tr);
     if (!type.value && settings.packageTypes.length) type.value = settings.packageTypes[0].code;
-    if (!qty.value) qty.value = typeQty(type.value);
 }
 
-function fillCell(cell) {
-    const tr = cell.closest('tr');
-    rowTouched(tr);
-    cell.value = qtyOf(tr);
-    autoStartTime();
-    growColumnsIfFull();
-    recalc();
-}
-
-/** "+" : next empty column of the row gets the quantity per load. */
+/** "+" : jump to the next empty column of the row, ready for its count to be typed. */
 function addLoad(tr) {
     let cell = rowCounts(tr).find(i => i.value === '');
     if (!cell) {
@@ -211,7 +168,11 @@ function addLoad(tr) {
         setColumns(cols + 1);
         cell = rowCounts(tr).find(i => i.value === '');
     }
-    fillCell(cell);
+    if (!cell) return;
+    rowTouched(tr);
+    autoStartTime();
+    cell.focus();
+    cell.select();
 }
 
 /** When any row reaches its last column, open one more (up to the configured maximum). */
@@ -365,7 +326,6 @@ function readForm() {
         packageType: $('[data-f=packageType]', tr).value || null,
         marks: $('[data-f=marks]', tr).value || null,
         counts: rowCounts(tr).map(i => i.value === '' ? null : Number(i.value)),
-        qtyPerLoad: $('[data-f=qtyPerLoad]', tr).value === '' ? null : Number($('[data-f=qtyPerLoad]', tr).value),
         pallets: $('[data-f=pallets]', tr).value === '' ? null : Number($('[data-f=pallets]', tr).value)
     }));
     body.remarks = [...document.querySelectorAll('#remarksBody tr')]
@@ -405,7 +365,6 @@ function fillForm(r, content = r) {
         }
         type.value = l.packageType ?? '';
         $('[data-f=marks]', tr).value = l.marks ?? '';
-        $('[data-f=qtyPerLoad]', tr).value = l.qtyPerLoad ?? '';
         const pal = $('[data-f=pallets]', tr);
         pal.value = l.pallets ?? '';
         if (l.pallets != null && l.pallets !== l.loads) pal.dataset.manual = '1';
@@ -615,6 +574,7 @@ async function shareReport(kind) {
         return;
     }
     if (kind === 'email') return openMailDialog();
+    if (kind === 'json') return exportReportFile();
     snack(t('preparing'));
     try {
         const file = await fetchExport(kind === 'docx' ? 'docx' : 'pdf');
@@ -862,6 +822,8 @@ initPhotos();
 initCalc();
 initAdmin();
 initOutbox();
+initTransfer();
+initTheme();
 initMail();
 initGuide();
 buildLanguageMenu();

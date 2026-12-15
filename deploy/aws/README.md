@@ -58,7 +58,7 @@ password there too; the secret is only used to create the first admin.
 ## Settings without a code change
 
 Edit `environment` in `task-definition.json`, then run `deploy.sh`:
-`DEFAULT_QTY_PER_LOAD`, `TALLY_ZONE`, `MAX_PHOTOS` (damage photos per report, default 30). Package types are no longer an env var: the admin manages them in the app (ניהול → סוגי אריזה), stored in the `package_type` table.
+`COMPANY_NAME` (top of the printed form), `TALLY_ZONE`, `MAX_PHOTOS` (damage photos per report, default 30). Package types are no longer an env var: the admin manages them in the app (ניהול → סוגי אריזה), stored in the `package_type` table.
 
 ## Logs
 

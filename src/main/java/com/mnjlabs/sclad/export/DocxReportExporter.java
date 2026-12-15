@@ -5,6 +5,8 @@ import org.apache.poi.util.Units;
 import org.apache.poi.xwpf.usermodel.Document;
 import org.apache.poi.xwpf.usermodel.ParagraphAlignment;
 import org.apache.poi.xwpf.usermodel.TableRowAlign;
+import org.apache.poi.xwpf.usermodel.TableRowHeightRule;
+import org.apache.poi.xwpf.usermodel.UnderlinePatterns;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
 import org.apache.poi.xwpf.usermodel.XWPFRun;
@@ -18,6 +20,7 @@ import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTR;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTRPr;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTSectPr;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTTblPr;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.STMerge;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.STPageOrientation;
 import org.springframework.stereotype.Component;
 
@@ -25,10 +28,11 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigInteger;
+import java.util.Arrays;
 import java.util.List;
 
 /**
- * Editable Word (.docx) version of the report, A4 landscape. For Hebrew, paragraphs and tables are marked
+ * Editable Word (.docx) version of the report, A4 portrait, laid out like the paper form. For Hebrew, paragraphs and tables are marked
  * right-to-left (w:bidi / w:bidiVisual / w:rtl) and sizes are also set for complex scripts (w:szCs / w:bCs),
  * otherwise Word ignores them for Hebrew text.
  */
@@ -36,13 +40,11 @@ import java.util.List;
 public class DocxReportExporter implements ReportExporter {
 
     private static final String FONT = "Arial";
-    private static final String PRIMARY = "0842A0";
-    private static final String HEAD_BG = "E3EBFA";
-    private static final String LABEL_BG = "F1F4FA";
-    private static final String TOTAL_BG = "D3E3FD";
+    private static final String HEAD_BG = "E6E6E6";
     private static final String MUTED = "5F6368";
-    private static final double PHOTO_W = 215;   // points
-    private static final double PHOTO_H = 155;
+    private static final String OTHER = "A0A0A0";   // the direction that was not chosen
+    private static final double PHOTO_W = 240;   // points
+    private static final double PHOTO_H = 180;
 
     @Override
     public ExportFormat format() {
@@ -54,23 +56,25 @@ public class DocxReportExporter implements ReportExporter {
         try (XWPFDocument doc = new XWPFDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             pageSetup(doc, d.rtl());
 
-            XWPFParagraph title = paragraph(doc, d);
-            run(title, d, d.title(), 22, true, PRIMARY);
-            run(title, d, "    " + d.status() + "  ·  " + d.page(), 11, false, MUTED);
-            run(paragraph(doc, d), d, d.subtitle(), 9, false, MUTED);
-
-            fieldGrid(doc, d, d.header(), 4);
-            spacer(doc, d);
-            linesTable(doc, d);
-            heading(doc, d, d.remarksTitle());
-            remarksTable(doc, d);
-            heading(doc, d, d.closingTitle());
-            fieldGrid(doc, d, d.closing(), 5);
-            run(paragraph(doc, d), d, d.footer(), 8, false, MUTED);
+            for (int i = 0; i < d.sheets().size(); i++) {
+                titleBlock(doc, d, i);
+                headerBox(doc, d);
+                spacer(doc, d);
+                linesTable(doc, d, d.sheets().get(i));
+                spacer(doc, d);
+                if (i == 0) {
+                    remarksTable(doc, d);
+                    spacer(doc, d);
+                    closingGrid(doc, d);
+                }
+                XWPFParagraph footer = paragraph(doc, d);
+                footer.setSpacingAfter(0);
+                run(footer, d, d.footer(), 7, false, MUTED);
+            }
             if (!d.photos().isEmpty()) {
                 XWPFParagraph h = paragraph(doc, d);
                 h.setPageBreak(true);
-                run(h, d, d.photosTitle() + " (" + d.photos().size() + ")", 12, true, PRIMARY);
+                run(h, d, d.photosTitle() + " (" + d.photos().size() + ")", 12, true, null);
                 photoGrid(doc, d);
             }
 
@@ -81,14 +85,14 @@ public class DocxReportExporter implements ReportExporter {
         }
     }
 
-    /** Three photos per row (about 7.6 × 5.5 cm each), caption underneath. */
+    /** Two photos per row (about 8.5 × 6.3 cm each), caption underneath. */
     private void photoGrid(XWPFDocument doc, ReportDocument d) throws IOException, InvalidFormatException {
         List<ReportDocument.Photo> photos = d.photos();
-        int rows = (photos.size() + 2) / 3;
-        XWPFTable t = table(doc, d, rows, 3);
+        int rows = (photos.size() + 1) / 2;
+        XWPFTable t = table(doc, d, rows, 2);
         for (int i = 0; i < photos.size(); i++) {
             ReportDocument.Photo photo = photos.get(i);
-            XWPFTableCell cell = t.getRow(i / 3).getCell(i % 3);
+            XWPFTableCell cell = t.getRow(i / 2).getCell(i % 2);
             XWPFParagraph p = cell.getParagraphs().get(0);
             p.setAlignment(ParagraphAlignment.CENTER);
             p.setSpacingAfter(40);
@@ -99,86 +103,169 @@ public class DocxReportExporter implements ReportExporter {
             XWPFParagraph caption = cell.addParagraph();
             caption.setAlignment(ParagraphAlignment.CENTER);
             caption.setSpacingAfter(0);
-            bidi(caption, d);
+            if (d.rtl()) {
+                bidi(caption);
+            }
             run(caption, d, photo.caption(), 8, false, MUTED);
         }
-        widths(t, 3, i -> 1.0);
+        widths(t, 2, i -> 1.0);
     }
 
     // ------------------------------------------------------------------ blocks
 
-    private void fieldGrid(XWPFDocument doc, ReportDocument d, List<ReportDocument.Field> fields, int perRow) {
-        int rows = (fields.size() + perRow - 1) / perRow;
-        XWPFTable t = table(doc, d, rows, perRow * 2);
-        for (int i = 0; i < fields.size(); i++) {
-            XWPFTableRow row = t.getRow(i / perRow);
-            int col = (i % perRow) * 2;
-            text(row.getCell(col), d, fields.get(i).label(), 8, false, MUTED, LABEL_BG);
-            text(row.getCell(col + 1), d, fields.get(i).value(), 10, true, null, null);
+    private void titleBlock(XWPFDocument doc, ReportDocument d, int sheet) {
+        XWPFParagraph info = paragraph(doc, d);
+        info.setPageBreak(sheet > 0);
+        info.setSpacingAfter(0);
+        String page = d.page() + (d.sheets().size() > 1 ? " (" + (sheet + 1) + "/" + d.sheets().size() + ")" : "");
+        run(info, d, d.title() + "   ·   " + d.status() + "   ·   " + page, 9, false, null);
+
+        latin(centered(doc), "TALLY REPORT", 17, true).setUnderline(UnderlinePatterns.SINGLE);
+        XWPFParagraph direction = centered(doc);
+        direction(direction, "IMPORT", !d.export());
+        latin(direction, "  /  ", 9, false).setColor(OTHER);
+        direction(direction, "EXPORT", d.export());
+        if (!d.company().isBlank()) {
+            latin(centered(doc), d.company(), 13, true);
         }
-        widths(t, perRow * 2, i -> i % 2 == 0 ? 1.1 : 1.9);
     }
 
-    private void linesTable(XWPFDocument doc, ReportDocument d) {
-        int cols = d.lineHeaders().size();
-        int n = d.countColumns();
-        XWPFTable t = table(doc, d, d.lineRows().size() + 2, cols);
-        int size = n <= 12 ? 9 : 7;
-        for (int c = 0; c < cols; c++) {
-            text(t.getRow(0).getCell(c), d, d.lineHeaders().get(c), size, true, null, HEAD_BG).setAlignment(ParagraphAlignment.CENTER);
+    private static XWPFParagraph centered(XWPFDocument doc) {
+        XWPFParagraph p = doc.createParagraph();
+        p.setAlignment(ParagraphAlignment.CENTER);
+        p.setSpacingAfter(20);
+        return p;
+    }
+
+    /** The English headings of the form: left to right in every language. */
+    private static XWPFRun latin(XWPFParagraph p, String text, int size, boolean bold) {
+        XWPFRun r = p.createRun();
+        r.setText(text);
+        r.setFontFamily(FONT);
+        r.setFontSize(size);
+        r.setBold(bold);
+        return r;
+    }
+
+    private static void direction(XWPFParagraph p, String text, boolean chosen) {
+        XWPFRun r = latin(p, text, chosen ? 10 : 9, chosen);
+        if (chosen) {
+            r.setUnderline(UnderlinePatterns.SINGLE);
+        } else {
+            r.setColor(OTHER);
         }
-        t.getRow(0).setRepeatHeader(true);
-        for (int r = 0; r < d.lineRows().size(); r++) {
-            List<String> row = d.lineRows().get(r);
+    }
+
+    /** Five rows as on paper; vessel and container take the space of two fields. */
+    private void headerBox(XWPFDocument doc, ReportDocument d) {
+        double[] w = {1.25, 1.55, 0.85, 1.75, 1.35, 2.5};
+        XWPFTable t = table(doc, d, 5, 6);
+        widths(t, 6, i -> w[i]);
+        int field = 0;
+        for (int r = 0; r < 5; r++) {
+            XWPFTableRow row = t.getRow(r);
+            height(row);
+            if (r < 2) {
+                span(row, 1, 3, (w[1] + w[2] + w[3]) / Arrays.stream(w).sum());
+            }
+            for (int c = 0; c < row.getTableCells().size(); c += 2) {
+                field(row, c, d, d.header().get(field++));
+            }
+        }
+    }
+
+    private void closingGrid(XWPFDocument doc, ReportDocument d) {
+        double[] w = {1.75, 1.2, 1.3, 1.9, 0.9, 1.8};
+        XWPFTable t = table(doc, d, 3, 6);
+        widths(t, 6, i -> w[i]);
+        for (int i = 0; i < d.closing().size(); i++) {
+            height(t.getRow(i / 3));
+            field(t.getRow(i / 3), i % 3 * 2, d, d.closing().get(i));
+        }
+    }
+
+    private static void field(XWPFTableRow row, int cell, ReportDocument d, ReportDocument.Field f) {
+        text(row.getCell(cell), d, f.label(), 8, false, MUTED, null);
+        text(row.getCell(cell + 1), d, f.value(), 9, true, null, null);
+    }
+
+    private void linesTable(XWPFDocument doc, ReportDocument d, ReportDocument.Sheet sheet) {
+        int cols = sheet.headers().size();
+        int totalCol = cols - 2;
+        double[] w = new double[cols];
+        Arrays.fill(w, 2.7);
+        w[0] = 3.6;
+        w[1] = 5;
+        w[2] = 12.2;
+        w[totalCol] = 4.4;
+        w[cols - 1] = 7;
+        double sum = Arrays.stream(w).sum();
+        XWPFTable t = formTable(doc, sheet.rows().size() + 3, cols);
+        widths(t, cols, i -> w[i]);
+
+        // two header rows: "package count" over the count columns, the other titles merged downwards
+        XWPFTableRow top = t.getRow(0);
+        XWPFTableRow sub = t.getRow(1);
+        for (int c = 0; c < cols; c++) {
+            if (c >= 3 && c <= totalCol) {
+                head(sub.getCell(c), d, sheet.headers().get(c));
+            } else {
+                head(top.getCell(c), d, sheet.headers().get(c));
+                head(sub.getCell(c), d, "");
+                merge(top.getCell(c), STMerge.RESTART);
+                merge(sub.getCell(c), STMerge.CONTINUE);
+            }
+        }
+        head(top.getCell(3), d, d.packagesTitle());
+        span(top, 3, totalCol - 2, Arrays.stream(w, 3, totalCol + 1).sum() / sum);
+        top.setRepeatHeader(true);
+        sub.setRepeatHeader(true);
+
+        for (int r = 0; r < sheet.rows().size(); r++) {
+            XWPFTableRow row = t.getRow(r + 2);
+            height(row);
             for (int c = 0; c < cols; c++) {
-                boolean total = c == cols - 2;
-                XWPFParagraph p = text(t.getRow(r + 1).getCell(c), d, row.get(c), size, total, null,
-                        total || c == 0 ? LABEL_BG : null);
+                XWPFParagraph p = text(row.getCell(c), d, sheet.rows().get(r).get(c), 8, c == totalCol, null, null);
                 if (c != 2) {
                     p.setAlignment(ParagraphAlignment.CENTER);
                 }
             }
         }
-        XWPFTableRow totals = t.getRow(d.lineRows().size() + 1);
-        for (int c = 0; c < cols; c++) {
-            XWPFParagraph p = text(totals.getCell(c), d, d.totalsRow().get(c), size + 1, true, null, TOTAL_BG);
-            if (c >= cols - 2) {
-                p.setAlignment(ParagraphAlignment.CENTER);
-            }
+        XWPFTableRow totals = t.getRow(sheet.rows().size() + 2);
+        text(totals.getCell(0), d, sheet.totalsRow().get(0), 11, true, null, null)
+                .setAlignment(d.rtl() ? ParagraphAlignment.START : ParagraphAlignment.END);      // next to the totals
+        for (int c = totalCol; c < cols; c++) {
+            text(totals.getCell(c), d, sheet.totalsRow().get(c), 10, true, null, null).setAlignment(ParagraphAlignment.CENTER);
         }
-        double countWidth = n <= 12 ? 3.2 : Math.max(1.6, 38.0 / n);
-        widths(t, cols, i -> switch (i < 4 ? i : (i >= cols - 2 ? i - cols : 99)) {
-            case 0 -> 3.0;
-            case 1 -> 5.0;
-            case 2 -> 13.0;
-            case 3 -> 4.5;
-            case -2 -> 5.0;
-            case -1 -> 7.0;
-            default -> countWidth;
-        });
+        span(totals, 0, totalCol, Arrays.stream(w, 0, totalCol).sum() / sum);
+    }
+
+    private static void head(XWPFTableCell cell, ReportDocument d, String text) {
+        text(cell, d, text, 8, true, null, HEAD_BG).setAlignment(ParagraphAlignment.CENTER);
     }
 
     private void remarksTable(XWPFDocument doc, ReportDocument d) {
-        XWPFTable t = table(doc, d, d.remarkRows().size() + 1, 3);
+        XWPFTable t = formTable(doc, d.remarkRows().size() + 1, 3);
         for (int c = 0; c < 3; c++) {
-            text(t.getRow(0).getCell(c), d, d.remarkHeaders().get(c), 9, true, null, HEAD_BG);
+            head(t.getRow(0).getCell(c), d, d.remarkHeaders().get(c));
         }
+        t.getRow(0).setRepeatHeader(true);
         for (int r = 0; r < d.remarkRows().size(); r++) {
+            height(t.getRow(r + 1));
             for (int c = 0; c < 3; c++) {
-                text(t.getRow(r + 1).getCell(c), d, d.remarkRows().get(r).get(c), 9, false, null, c == 0 ? LABEL_BG : null);
+                XWPFParagraph p = text(t.getRow(r + 1).getCell(c), d, d.remarkRows().get(r).get(c), 8, false, null, null);
+                if (c == 0) {
+                    p.setAlignment(ParagraphAlignment.CENTER);
+                }
             }
         }
-        widths(t, 3, i -> i == 0 ? 1.0 : 8.0);
-    }
-
-    private void heading(XWPFDocument doc, ReportDocument d, String text) {
-        XWPFParagraph p = paragraph(doc, d);
-        p.setSpacingBefore(200);
-        run(p, d, text, 12, true, PRIMARY);
+        widths(t, 3, i -> i == 0 ? 1.6 : i == 1 ? 12.6 : 6.0);
     }
 
     private void spacer(XWPFDocument doc, ReportDocument d) {
-        paragraph(doc, d).setSpacingAfter(0);
+        XWPFParagraph p = paragraph(doc, d);
+        p.setSpacingAfter(0);
+        run(p, d, " ", 4, false, null);
     }
 
     // ------------------------------------------------------------------ helpers
@@ -187,9 +274,9 @@ public class DocxReportExporter implements ReportExporter {
         CTSectPr sect = doc.getDocument().getBody().isSetSectPr()
                 ? doc.getDocument().getBody().getSectPr() : doc.getDocument().getBody().addNewSectPr();
         CTPageSz size = sect.isSetPgSz() ? sect.getPgSz() : sect.addNewPgSz();
-        size.setOrient(STPageOrientation.LANDSCAPE);
-        size.setW(BigInteger.valueOf(16838));
-        size.setH(BigInteger.valueOf(11906));
+        size.setOrient(STPageOrientation.PORTRAIT);
+        size.setW(BigInteger.valueOf(11906));
+        size.setH(BigInteger.valueOf(16838));
         CTPageMar margin = sect.isSetPgMar() ? sect.getPgMar() : sect.addNewPgMar();
         BigInteger m = BigInteger.valueOf(567);   // 1 cm
         margin.setTop(m);
@@ -204,20 +291,24 @@ public class DocxReportExporter implements ReportExporter {
     private static XWPFParagraph paragraph(XWPFDocument doc, ReportDocument d) {
         XWPFParagraph p = doc.createParagraph();
         p.setSpacingAfter(60);
-        bidi(p, d);
+        if (d.rtl()) {
+            bidi(p);
+        }
         return p;
     }
 
-    private static void bidi(XWPFParagraph p, ReportDocument d) {
-        if (d.rtl()) {
-            CTPPr ppr = p.getCTP().isSetPPr() ? p.getCTP().getPPr() : p.getCTP().addNewPPr();
-            if (!ppr.isSetBidi()) {
-                ppr.addNewBidi();
-            }
+    private static void bidi(XWPFParagraph p) {
+        CTPPr ppr = p.getCTP().isSetPPr() ? p.getCTP().getPPr() : p.getCTP().addNewPPr();
+        if (!ppr.isSetBidi()) {
+            ppr.addNewBidi();
         }
     }
 
     private static XWPFRun run(XWPFParagraph p, ReportDocument d, String text, int size, boolean bold, String color) {
+        return run(p, d.rtl(), text, size, bold, color);
+    }
+
+    private static XWPFRun run(XWPFParagraph p, boolean rtl, String text, int size, boolean bold, String color) {
         XWPFRun r = p.createRun();
         r.setText(text == null ? "" : text);
         r.setFontFamily(FONT);
@@ -233,24 +324,36 @@ public class DocxReportExporter implements ReportExporter {
         if (bold) {
             rpr.addNewBCs();
         }
-        if (d.rtl()) {
+        if (rtl) {
             rpr.addNewRtl();
         }
         return r;
     }
 
+    /** Room to write by hand (0.62 cm) and no row cut in half by a page break. */
+    private static void height(XWPFTableRow row) {
+        row.setHeight(350);
+        row.setHeightRule(TableRowHeightRule.AT_LEAST);
+        row.setCantSplitRow(true);
+    }
+
+    /** Merges {@code count} cells of a row into the first one; {@code share} is its part of the table width. */
+    private static void span(XWPFTableRow row, int first, int count, double share) {
+        for (int i = first + count - 1; i > first; i--) {
+            row.removeCell(i);
+        }
+        XWPFTableCell cell = row.getCell(first);
+        cell.setWidth(String.format(java.util.Locale.ROOT, "%.2f%%", 100 * share));
+        cell.getCTTc().getTcPr().addNewGridSpan().setVal(BigInteger.valueOf(count));
+    }
+
+    private static void merge(XWPFTableCell cell, STMerge.Enum how) {
+        cell.getCTTc().getTcPr().addNewVMerge().setVal(how);
+    }
+
+    /** Right-to-left for Hebrew. */
     private static XWPFTable table(XWPFDocument doc, ReportDocument d, int rows, int cols) {
-        XWPFTable t = doc.createTable(rows, cols);
-        t.setWidth("100%");
-        t.setTableAlignment(TableRowAlign.CENTER);
-        t.setCellMargins(30, 60, 30, 60);
-        String grid = "B8C0CC";
-        t.setInsideHBorder(XWPFTable.XWPFBorderType.SINGLE, 4, 0, grid);
-        t.setInsideVBorder(XWPFTable.XWPFBorderType.SINGLE, 4, 0, grid);
-        t.setTopBorder(XWPFTable.XWPFBorderType.SINGLE, 4, 0, grid);
-        t.setBottomBorder(XWPFTable.XWPFBorderType.SINGLE, 4, 0, grid);
-        t.setLeftBorder(XWPFTable.XWPFBorderType.SINGLE, 4, 0, grid);
-        t.setRightBorder(XWPFTable.XWPFBorderType.SINGLE, 4, 0, grid);
+        XWPFTable t = formTable(doc, rows, cols);
         if (d.rtl()) {
             CTTblPr pr = t.getCTTbl().getTblPr() != null ? t.getCTTbl().getTblPr() : t.getCTTbl().addNewTblPr();
             if (!pr.isSetBidiVisual()) {
@@ -260,12 +363,34 @@ public class DocxReportExporter implements ReportExporter {
         return t;
     }
 
+    /** The numbered tables run left to right in every language, as on the Hebrew paper form. */
+    private static XWPFTable formTable(XWPFDocument doc, int rows, int cols) {
+        XWPFTable t = doc.createTable(rows, cols);
+        t.setWidth("100%");
+        t.setTableAlignment(TableRowAlign.CENTER);
+        t.setCellMargins(10, 40, 10, 40);
+        String grid = "333333";
+        t.setInsideHBorder(XWPFTable.XWPFBorderType.SINGLE, 4, 0, grid);
+        t.setInsideVBorder(XWPFTable.XWPFBorderType.SINGLE, 4, 0, grid);
+        t.setTopBorder(XWPFTable.XWPFBorderType.SINGLE, 4, 0, grid);
+        t.setBottomBorder(XWPFTable.XWPFBorderType.SINGLE, 4, 0, grid);
+        t.setLeftBorder(XWPFTable.XWPFBorderType.SINGLE, 4, 0, grid);
+        t.setRightBorder(XWPFTable.XWPFBorderType.SINGLE, 4, 0, grid);
+        return t;
+    }
+
     private static XWPFParagraph text(XWPFTableCell cell, ReportDocument d, String text, int size, boolean bold,
                                       String color, String background) {
         XWPFParagraph p = cell.getParagraphs().get(0);
         p.setSpacingAfter(0);
-        bidi(p, d);
-        run(p, d, text, size, bold, color);
+        boolean rtlText = text != null && (d.rtl() ? PdfReportExporter.hasRtlLetters(text) : PdfReportExporter.startsRtl(text));
+        if (rtlText) {
+            bidi(p);
+        }
+        if (rtlText != d.rtl()) {
+            p.setAlignment(ParagraphAlignment.END);   // a value in the other direction stays on the side of its column
+        }
+        run(p, rtlText, text, size, bold, color);
         if (background != null) {
             cell.setColor(background);
         }

@@ -114,12 +114,11 @@ class DirectoryControllerTest {
     void packageTypeLifecycleAndInUseProtection() throws Exception {
         String created = mvc.perform(post("/api/v1/package-types").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content(body(Map.of("code", "drum", "name", "חבית", "nameEn", "Drum", "nameRu", "Бочка",
-                                "icon", "propane_tank", "defaultQty", 4))))
+                                "icon", "propane_tank"))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.code").value("DRUM"))
                 .andExpect(jsonPath("$.nameEn").value("Drum"))
                 .andExpect(jsonPath("$.nameRu").value("Бочка"))
-                .andExpect(jsonPath("$.defaultQty").value(4))
                 .andReturn().getResponse().getContentAsString();
         long id = json.readTree(created).get("id").asLong();
 
@@ -129,7 +128,7 @@ class DirectoryControllerTest {
 
         // a report line uses DRUM -> it can be deactivated, not deleted
         var req = TestData.request(TestData.validRequest().startTime(), TestData.validRequest().endTime(), "Yossi",
-                List.of(new com.mnjlabs.sclad.dto.request.TallyLineRequest(1, "drum", "X", List.of(4), 4, 1)));
+                List.of(new com.mnjlabs.sclad.dto.request.TallyLineRequest(1, "drum", "X", List.of(4), 1)));
         mvc.perform(post("/api/v1/tally-reports").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body(req)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.lines[0].packageType").value("DRUM"));

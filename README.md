@@ -11,10 +11,16 @@ tally is closed.
 * **Sign-in:** every user has an account (admin or tally clerk); each report records who created and changed it.
   An **eye button** shows / hides the password while typing (sign-in and "add user"); it always goes back to hidden after sign-in or sign-out.
 * **One layout for phone, tablet and desktop** (same screens and buttons everywhere, see [Responsive layout](#responsive-layout)).
-* **Automatic tally:** package type from a list (CASE / PAL / CAGE), tap a cell to fill the quantity per load (15 by default),
+* **Automatic tally:** package type from a list (CASE / PAL / CAGE), type the real number of packages of each load (loads may differ: 32, 34, 29),
   count columns grow as loads come in, pallets = loads, start/end time, names and dates fill in by themselves.
 * **Export & share:** download the report as **PDF** or **Word (DOCX)** in the screen language (Hebrew right-to-left),
   send it by **WhatsApp** (phones attach the PDF through the share sheet) or **e-mail** — see [Send by e-mail](#send-by-e-mail).
+* **Printed like the paper form:** PDF and Word are always **A4 portrait** with the layout of the paper TALLY REPORT
+  (15 lines, 10 count columns, 7 remarks on one page) — see [Printed form](#printed-form-a4-portrait).
+* **Report file (ייצוא / ייבוא):** export a report with its photos to a `.json` file and import it as a new draft —
+  see [Export / import a report file](#export--import-a-report-file).
+* **Light / dark theme:** 🌙 / ☀️ in the top bar and on the sign-in card; follows the device until the user chooses.
+* **Floating table header:** column titles, line numbers and the totals row stay visible while the table scrolls.
 * **Save on the device (שמירה במכשיר):** keep a report only on this phone / computer and send or export it later;
   with no network, **Save** keeps the report on the device automatically and sends it when the connection is back.
   See [Saved on the device](#saved-on-the-device).
@@ -22,14 +28,13 @@ tally is closed.
   send dialog ticks the default ones, more addresses can be typed.
 * **Live summary:** container, direction and totals (packages, loads, pallets, lines) at the top of the form.
 * **Admin section (ניהול)** — admins only; opened from the **ניהול** button at the top of the report list (or the 👤 menu). Tabs with icons for **employees** (עובדים: name, phone, several job roles each, active),
-  **job roles** (תפקידים: name, icon, which report field they fill), **package types** (סוגי אריזה: code, name, icon,
-  default quantity per load) and **app users**. Add, change and delete everything without a new release.
+  **job roles** (תפקידים: name, icon, which report field they fill), **package types** (סוגי אריזה: code, name, icon) and **app users**. Add, change and delete everything without a new release.
 * **People pickers:** מנהל עבודה, שם מחסנאי, מלגזן/ים, פועלים are chip fields — pick employees of the matching role
   (e.g. only forklift drivers for מלגזנים), or type any free-text name (contractors, visitors). Remove with ×, change any time.
 * **Damage photos (תמונות נזק):** take a picture with the phone camera (📷 on each remarks line, or "צילום" / "מהגלריה"),
   shrunk on the phone to ≤1600 px JPEG, stored with the report and printed on a photo page in the **PDF and Word** export.
 * **Calculator:** 🧮 in the top bar; works with the keyboard; **"הכנסה לשדה"** puts the result into the last field you tapped
-  (count cell, pallets, quantity per load) and the totals update.
+  (count cell, pallets) and the totals update.
 * **Live:** **https://sclad.mnjlabs.com** (also https://ot6uhr719b.execute-api.us-east-1.amazonaws.com and https://d2i99akyuwzndr.cloudfront.net)
   (AWS ECS Fargate, see `deploy/aws/README.md`).
 * **System overview documents (for managers / presentations):** [`docs/presentation/Tally-Report-System-Overview-HE.pdf`](docs/presentation/Tally-Report-System-Overview-HE.pdf)
@@ -91,11 +96,12 @@ sclad/
 ├── src/main/resources/
 │   ├── application.yml, application-local.yml
 │   ├── messages.properties, messages_he|en|ru.properties
-│   ├── db/migration/V1…V6 (V4 = employees, job roles, package types, photos; V5 = e-mail address book; V6 = CTN; V7 = CRADLE; V8 = package type names in en/ru)
+│   ├── db/migration/V1…V9 (V4 = employees, job roles, package types, photos; V5 = e-mail address book; V6 = CTN; V7 = CRADLE; V8 = package type names in en/ru; V9 = quantity per load removed)
 │   └── static/  index.html, manifest.webmanifest, sw.js, icons/,
 │                css/material.css, js/i18n.js, js/app.js,
 │                js/people.js (people pickers), js/photos.js, js/calc.js, js/admin.js,
-│                js/outbox.js (saved on the device + sync), js/mail.js (send dialog + address book)
+│                js/outbox.js (saved on the device + sync), js/mail.js (send dialog + address book),
+│                js/transfer.js (report file export / import), js/theme.js (light / dark)
 ├── src/test/java/...                            unit + full-stack tests
 └── docs/presentation/                           system overview PDFs (he / en), their generator and screenshots
 ```
@@ -117,8 +123,7 @@ Controller → Service → Repository, DTOs (records) at the boundary, construct
 | What | How |
 |---|---|
 | Package type | Drop-down of the **active** package types from the `package_type` table (managed in ניהול → סוגי אריזה; seeded CASE ארגז, CTN קרטון (V6), PAL משטח, CAGE כלוב, CRADLE עריסה (V7); the **📚 Package types guide** button above the lines (and the ? in the column title) opens a picture guide of CTN, CASE, PAL and CRADLE for new employees; names follow the screen language — admins set the English / Russian names in ניהול → סוגי אריזה), shown as `CODE · name`. First type is pre-selected; choosing a type with its own default quantity (e.g. DRUM = 6) sets the line's quantity per load. Unknown codes are rejected (422); a deactivated type stays valid on old reports. |
-| Quantity per load (**כמות ליחידה**, ⓘ in the column title explains it with an example) | Each line has `qtyPerLoad` (default `DEFAULT_QTY_PER_LOAD` = 15). **− / +** buttons change it by 1 (hold to repeat), e.g. 15 → 25 for a bigger load; it can also be typed. New loads use the new quantity, loads already counted stay as they are. |
-| Counting | Tap an empty count cell → it gets the line's quantity per load (still editable). The **+** button fills the next empty column. |
+| Counting | Type the number of packages of each load into its own column; every load may have a different number. The **+** button jumps to the next empty column. |
 | Columns | Start at 10 (like the paper); a new column opens when any line reaches the last one, up to 40. Stored as `counts` = `"15,15,,12"`. |
 | Pallets / cages | = number of loads on the line, until typed by hand. |
 | Totals | Row total, grand total, total pallets and loads update live. |
@@ -132,8 +137,8 @@ Controller → Service → Repository, DTOs (records) at the boundary, construct
 
 ```
 TallyReportResponse ──► ReportDocumentBuilder ──► ReportDocument (translated, format-neutral)
-                         (messages_*.properties)        ├──► PdfReportExporter  (OpenPDF, A4 landscape)
-                                                        └──► DocxReportExporter (Apache POI, A4 landscape)
+                         (messages_*.properties)        ├──► PdfReportExporter  (OpenPDF, A4 portrait)
+                                                        └──► DocxReportExporter (Apache POI, A4 portrait)
 ```
 
 * One neutral `ReportDocument` feeds both exporters, so PDF and Word always show the same content and labels.
@@ -154,6 +159,31 @@ TallyReportResponse ──► ReportDocumentBuilder ──► ReportDocument (tr
 
 If the server has SMTP configured (`SPRING_MAIL_HOST` + `MAIL_FROM`), "E-mail" opens a dialog and the server sends
 the PDF or Word file itself.
+
+### Printed form (A4 portrait)
+
+`ReportDocumentBuilder` turns a report into a neutral `ReportDocument`; both exporters print that, so PDF and Word stay equal.
+
+* Order of the paper form: TALLY REPORT, IMPORT / EXPORT (the direction of the report is bold and underlined), company,
+  header box, 15 lines × 10 count columns, totals, 7 remarks, closing fields.
+* The numbered tables run left to right in every language, as on the Hebrew paper; the field boxes follow the language.
+* **More than 10 loads on a line:** the columns continue on further sheets (11–20, 21–30, …), marked `(2/3)`.
+  Every sheet shows the total of the whole line; its title says which loads it covers (`1‑23`).
+* Photos are printed two per row on pages after the form.
+
+### Export / import a report file
+
+Done in the browser (`js/transfer.js`) through the normal API: the server validates an imported report and its photos exactly
+like typed ones, and photos go up one by one, so the request size limit does not apply to the whole file.
+
+```json
+{ "format": "sclad-tally-report", "version": 1, "exportedAt": "…", "source": { "id": 12, "status": "CLOSED", "createdBy": "…" },
+  "report": { "direction": "IMPORT", "containerNumber": "…", "lines": [ … ], "remarks": [ … ] },
+  "photos": [ { "lineNo": 1, "caption": "…", "data": "data:image/jpeg;base64,…" } ] }
+```
+
+An import always creates a **new draft**: it never overwrites a report, and a closed report comes back as a draft.
+It needs a network connection. The file holds names and photos and is not encrypted.
 
 ### Saved on the device
 
@@ -302,7 +332,7 @@ Other endpoints:
 | POST | `/api/auth/login` | anyone | `{"username","password"}` → user; 401 when wrong |
 | GET | `/api/auth/me` | anyone | 200 user / 204 not signed in |
 | POST | `/api/auth/logout` | signed in | 204 |
-| GET | `/api/v1/settings` | signed in | `{"packageTypes":[{"id":1,"code":"CASE","name":"ארגז","icon":"inventory_2","defaultQty":null,"sortOrder":10,"active":true}, …],"defaultQtyPerLoad":15,"minColumns":10,"maxColumns":40,"maxPhotos":30,"today":"2026-12-12","mailEnabled":false}` (active package types only) |
+| GET | `/api/v1/settings` | signed in | `{"packageTypes":[{"id":1,"code":"CASE","name":"ארגז","icon":"inventory_2","sortOrder":10,"active":true}, …],"minColumns":10,"maxColumns":40,"maxPhotos":30,"today":"2026-12-12","mailEnabled":false}` (active package types only) |
 | GET | `/api/v1/users` | ADMIN | list users |
 | POST | `/api/v1/users` | ADMIN | `{"username":"moshe","fullName":"Moshe Cohen","role":"CLERK","password":"…8+ chars"}` → 201 |
 | PUT | `/api/v1/users/{id}` | ADMIN | `{"fullName","role","enabled","password"(optional)}` |
@@ -311,8 +341,8 @@ Other endpoints:
 | DELETE | `/api/v1/employees/{id}` | ADMIN | 204 (old reports keep the name as text) |
 | GET | `/api/v1/job-roles` | signed in | `[{"id":3,"name":"מלגזן","icon":"forklift","reportField":"FORKLIFT_OPERATORS","sortOrder":30,"active":true,"employees":2}]` |
 | POST / PUT / DELETE | `/api/v1/job-roles`, `/{id}` | ADMIN | `{"name":"טאליסט","icon":"fact_check","reportField":null,"sortOrder":50,"active":true}`; `reportField` ∈ `WORK_MANAGER, STOREKEEPER, FORKLIFT_OPERATORS, WORKERS` or null. Deleting a role removes it from employees |
-| GET | `/api/v1/package-types` | signed in | all types incl. inactive: `[{"id":4,"code":"DRUM","name":"חבית","icon":"oil_barrel","defaultQty":6,"sortOrder":40,"active":true}]` |
-| POST / PUT / DELETE | `/api/v1/package-types`, `/{id}` | ADMIN | `{"code":"DRUM","name":"חבית","icon":"oil_barrel","defaultQty":6}` — code is upper-cased and **cannot change** after create; DELETE → 409 `error.packageType.inUse` when report lines use it (make it inactive instead) |
+| GET | `/api/v1/package-types` | signed in | all types incl. inactive: `[{"id":4,"code":"DRUM","name":"חבית","icon":"oil_barrel","sortOrder":40,"active":true}]` |
+| POST / PUT / DELETE | `/api/v1/package-types`, `/{id}` | ADMIN | `{"code":"DRUM","name":"חבית","icon":"oil_barrel"}` — code is upper-cased and **cannot change** after create; DELETE → 409 `error.packageType.inUse` when report lines use it (make it inactive instead) |
 | GET | `/api/v1/tally-reports/{id}/photos` | signed in | `[{"id":7,"lineNo":1,"caption":null,"contentType":"image/jpeg","sizeBytes":25336,"width":1600,"height":1200,"createdAt":"…","createdBy":"admin"}]` |
 | POST | `/api/v1/tally-reports/{id}/photos` | signed in | `multipart/form-data`: `file` (JPEG/PNG), optional `lineNo` (remarks line), `caption` → 201 + `Location: …/photos/7/image`. 422 `error.photo.type` / `error.photo.tooMany`, 413 `error.photo.tooLarge`, 409 report closed |
 | GET | `/api/v1/tally-reports/{id}/photos/{photoId}/image` | signed in | the image bytes (`Cache-Control: private, max-age=604800`) |
@@ -337,7 +367,7 @@ Create request:
   "unloadingDate": "2026-12-05",
   "startTime": "08:00",
   "lines": [
-    { "lineNo": 1, "packageType": "CASE", "marks": "ACME/1-50", "counts": [15,15,15,12], "qtyPerLoad": 15 }
+    { "lineNo": 1, "packageType": "CASE", "marks": "ACME/1-50", "counts": [15,15,15,12] }
   ],
   "remarks": [ { "lineNo": 1, "damageRemark": "2 קרטונים קרועים" } ]
 }
@@ -349,7 +379,7 @@ Response (abridged):
 {
   "id": 1, "status": "DRAFT", "containerNumber": "MSKU1234567",
   "lines": [ { "lineNo": 1, "packageType": "CASE", "counts": [15,15,15,12], "total": 57, "loads": 4,
-               "qtyPerLoad": 15, "pallets": 4 } ],
+               "pallets": 4 } ],
   "totalPackages": 57, "totalPallets": 4, "createdBy": "moshe", "updatedBy": "moshe",
   "createdAt": "2026-12-06T12:40:00Z", "updatedAt": "2026-12-06T12:40:00Z"
 }
@@ -374,7 +404,7 @@ Errors are RFC 7807 `ProblemDetail`, translated by `Accept-Language` (`he` defau
 ## Database schema
 
 * `tally_report` — header + footer columns, `direction`, `status`, `version`, `created_at`, `updated_at`
-* `tally_line` — `report_id` FK (cascade), `line_no` 1‑15 (unique per report), `package_type`, `marks`, `counts` (`"15,15,,12"`), `qty_per_load`, `pallets`
+* `tally_line` — `report_id` FK (cascade), `line_no` 1‑15 (unique per report), `package_type`, `marks`, `counts` (`"15,15,,12"`), `pallets`
 * `app_user` — `username` (unique), `password_hash` (BCrypt), `full_name`, `role` (ADMIN/CLERK), `enabled`
 * `tally_report.created_by` / `updated_by` — usernames
 * Migrations: `V1` tables, `V2` users + audit, `V3` flexible counts (moves old `c1..c10` into `counts`)
@@ -382,7 +412,7 @@ Errors are RFC 7807 `ProblemDetail`, translated by `Accept-Language` (`he` defau
 * **V4:**
   * `job_role` — `name` (unique), `icon` (Material Symbol name), `report_field` (CHECK: WORK_MANAGER / STOREKEEPER / FORKLIFT_OPERATORS / WORKERS / null), `sort_order`, `active`
   * `employee` — `full_name`, `phone`, `active`, `created_at`; `employee_job_role` (many-to-many, cascade on both sides)
-  * `package_type` — `code` (unique), `name`, `icon`, `default_qty` (1‑10000), `sort_order`, `active`
+  * `package_type` — `code` (unique), `name`, `icon`, `sort_order`, `active`
   * `tally_photo` — `report_id` FK (cascade), `line_no`, `caption`, `content_type` (jpeg/png), `size_bytes`, `width`, `height`, `image_data` (BYTEA), `created_at`, `created_by`
   * people columns widened: `forklift_operators`, `workers` 500 chars; `work_manager`, `storekeeper_name` 200
 * **V8:** `package_type.name_en`, `name_ru` (names on English / Russian screens; empty = Hebrew name), filled for CASE, CTN, PAL, CAGE, CRADLE, DRUM
@@ -402,7 +432,7 @@ Errors are RFC 7807 `ProblemDetail`, translated by `Accept-Language` (`he` defau
 | `ADMIN_PASSWORD` | — (first admin is created only when set, min 8 chars; `local` profile: `admin1234`) |
 | `COOKIE_SECURE` | `true` (set `false` for plain-http local runs) |
 | `MAX_PHOTOS` | `30` (damage photos per report, 0‑200) |
-| `DEFAULT_QTY_PER_LOAD` | `15` |
+| `COMPANY_NAME` | `Ashdod Bonded Cargo Terminals & Warehouses Ltd.` (company line of the printed form; an empty value hides it) |
 | `TALLY_ZONE` | `Asia/Jerusalem` |
 | `MAIL_TRANSPORT` | `smtp` — or `ses` (Amazon SES API with the task role; used on AWS) |
 | `MAIL_SES_REGION` | `us-east-1` |
@@ -465,6 +495,8 @@ Release: `deploy/aws/deploy.sh`
 
 Current release (2026-12-12): image `mnjlabs/sclad:20261212-2103`, task definition `sclad:12` (task role `sclad-task-role`),
 service worker / build `v16`, database at Flyway `v8`. E-mail **on** through Amazon SES from `tally@sclad.mnjlabs.com`.
+**v17 is not deployed yet.** It contains `V9`, which deletes the columns `tally_line.qty_per_load` and `package_type.default_qty` for good:
+take a database snapshot first, and do not roll back to v16 (or let v16 tasks keep saving) after `V9` ran.
 Footer link: https://bunger.mnjlabs.com/.
 Base image: `public.ecr.aws/docker/library/eclipse-temurin:21-jre` (the official image on ECR Public — Jib pulls it
 without a Docker Hub login).
@@ -501,6 +533,8 @@ without a Docker Hub login).
 | "Package type X is used in N lines" on delete | Untick **active** instead — it disappears from the drop-down but old reports keep it |
 | Photo upload says "only JPEG or PNG" | The phone sent HEIC that the browser could not read — in iPhone settings choose Camera → Formats → Most Compatible, or use "צילום" (the page converts to JPEG) |
 | Photo upload 413 | File over 8 MB — the page shrinks photos first; this only happens through the API |
+| "This is not a tally report file" on import | Only `.json` files made by **Export** (format `sclad-tally-report`, version 1) can be imported; PDF and Word files cannot |
+| The printed form has more than one page | A line has more than 10 loads (one sheet per 10), there are photos, or long remarks need more height |
 | Calculator "Insert" is greyed out | Tap a form field first (count cell, pallets…), then open the calculator; closed reports cannot be changed |
 | New icons / admin menu missing after release | Old cached page — `sw.js` is now v10; reload once |
 | Report stays under "שמורים במכשיר" with **שגיאה** | Hover / long-press the chip for the reason (e.g. the report was closed meanwhile). Open it, fix, and press **שמירה** — or delete the device copy |
@@ -512,7 +546,7 @@ without a Docker Hub login).
 ## Phone layout (≤ 640px)
 
 * **Lines as cards** — the 900px tally table becomes one card per line: number + package type, marks + pallets,
-  quantity per load (− / +), the count boxes (5 per row, 44px tall), then **Итого / סה"כ** with its formula
+  the count boxes (5 per row, 44px tall), then **Итого / סה"כ** with its formula
   (`4 × 15 + 12 = 72`) and the "+ load" button. Only the lines in use plus one empty line are shown. Remarks work the same way.
   The DOM is still the table, so counting, saving and exports are identical on every screen.
 * **Live totals** — every tap, + or typed number recalculates the line total and the grand total; both flash on change,
@@ -533,5 +567,5 @@ Three things keep the page and its scripts from the same release:
 3. **Release check** — `index.html` `<meta name="sclad-build">`, `BUILD` in `app.js` and `VERSION` in `sw.js` must be equal
    (`BuildVersionTest`). If a phone ever shows a page from another release, `app.js` drops the saved copy and reloads once.
 
-**On every release bump all three** (e.g. `v16` → `v17`); the build fails otherwise.
+**On every release bump all three** (e.g. `v17` → `v18`); the build fails otherwise.
 

@@ -78,7 +78,6 @@ public class TallyReportMapper {
         l.setPackageType(req.packageType() == null ? null : req.packageType().strip().toUpperCase());
         l.setMarks(trim(req.marks()));
         l.setCounts(req.counts());
-        l.setQtyPerLoad(req.qtyPerLoad());
         l.setPallets(req.pallets());
         return l;
     }
@@ -93,7 +92,7 @@ public class TallyReportMapper {
 
     private TallyLineResponse toLineResponse(TallyLine l) {
         return new TallyLineResponse(l.getLineNo(), l.getPackageType(), l.getMarks(), l.getCounts(), l.total(),
-                l.loads(), l.getQtyPerLoad(), l.getPallets());
+                l.loads(), l.getPallets());
     }
 
     private static <T> List<T> nullSafe(List<T> list) {

@@ -30,7 +30,7 @@ class ReportDocumentBuilderTest {
         messages.setDefaultEncoding("UTF-8");
         messages.setFallbackToSystemLocale(false);
         builder = new ReportDocumentBuilder(messages,
-                new TallyProperties(15, 10, 40, "Asia/Jerusalem", 30),
+                new TallyProperties(10, 40, "Asia/Jerusalem", 30, "ACME Terminals Ltd."),
                 Clock.fixed(Instant.parse("2026-12-07T07:30:00Z"), ZoneId.of("Asia/Jerusalem")));
     }
 
@@ -40,25 +40,31 @@ class ReportDocumentBuilderTest {
 
         assertThat(d.rtl()).isTrue();
         assertThat(d.title()).isEqualTo("דוח טאלי");
-        assertThat(d.countColumns()).isEqualTo(10);                      // min columns, like the paper form
-        assertThat(d.lineHeaders()).hasSize(4 + 10 + 2);
-        assertThat(d.lineRows()).hasSize(ReportDocumentBuilder.MIN_ROWS);  // padded with blank numbered rows
-        assertThat(d.lineRows().get(0)).startsWith("1", "CASE", "ACME/1", "15", "15", "15", "10");
-        assertThat(d.lineRows().get(1).get(0)).isEqualTo("2");
-        assertThat(d.totalsRow()).hasSize(d.lineHeaders().size()).endsWith("40", "3");
+        assertThat(d.company()).isEqualTo("ACME Terminals Ltd.");
+        assertThat(d.sheets()).hasSize(1);
+        ReportDocument.Sheet sheet = d.sheets().get(0);
+        assertThat(sheet.headers()).hasSize(3 + 10 + 2);   // no, type, marks + 10 counts + total, pallets
+        assertThat(sheet.rows()).hasSize(15).allSatisfy(r -> assertThat(r).hasSameSizeAs(sheet.headers()));
+        assertThat(sheet.rows().get(0)).startsWith("1", "CASE", "ACME/1", "15", "15", "10");
+        assertThat(sheet.rows().get(1).get(0)).isEqualTo("2");
+        assertThat(sheet.totalsRow()).hasSameSizeAs(sheet.headers()).endsWith("40", "3");
         assertThat(d.remarkRows()).hasSize(ReportDocumentBuilder.MIN_REMARK_ROWS);
         assertThat(d.footer()).contains("07/12/2026 09:30", "clerk1");
     }
 
     @Test
-    void growsColumnsForLongLinesAndUsesTheRequestLanguage() {
+    void continuesLongLinesOnMoreSheetsAndUsesTheRequestLanguage() {
         List<Integer> many = Collections.nCopies(25, 15);
-        ReportDocument d = builder.build(report(List.of(new TallyLineResponse(1, "PAL", null, many, 375, 25, 15, 25))),
+        ReportDocument d = builder.build(report(List.of(new TallyLineResponse(1, "PAL", null, many, 375, 25, 25))),
                 Locale.ENGLISH);
 
         assertThat(d.rtl()).isFalse();
-        assertThat(d.countColumns()).isEqualTo(25);
-        assertThat(d.subtitle()).isEqualTo("TALLY REPORT · IMPORT · Import");
+        assertThat(d.sheets()).hasSize(3);                               // columns 1-10, 11-20, 21-30
+        ReportDocument.Sheet last = d.sheets().get(2);
+        assertThat(last.headers()).contains("21", "30", "Total \u200E1\u201125").doesNotContain("20");
+        assertThat(last.rows().get(0)).containsExactly("1", "PAL", "", "15", "15", "15", "15", "15", "", "", "", "", "",
+                "375", "25");
+        assertThat(d.export()).isFalse();
         assertThat(d.header()).anySatisfy(f -> {
             assertThat(f.label()).isEqualTo("Unloading date");
             assertThat(f.value()).isEqualTo("05/12/2026");
@@ -79,7 +85,7 @@ class ReportDocumentBuilderTest {
 
     private static TallyLineResponse line(int no, Integer... counts) {
         List<Integer> c = List.of(counts);
-        return new TallyLineResponse(no, "CASE", "ACME/" + no, c, c.stream().mapToInt(Integer::intValue).sum(), c.size(), 15, c.size());
+        return new TallyLineResponse(no, "CASE", "ACME/" + no, c, c.stream().mapToInt(Integer::intValue).sum(), c.size(), c.size());
     }
 
     private static TallyReportResponse report(List<TallyLineResponse> lines) {
@@ -90,5 +96,13 @@ class ReportDocumentBuilderTest {
                 LocalDate.of(2026, 12, 5), LocalTime.of(8, 0), null, null, true, null, null, null, null, null,
                 lines, List.of(new TallyRemarkResponse(1, "קרטון קרוע", null)), total, pallets,
                 Instant.parse("2026-12-07T07:00:00Z"), Instant.parse("2026-12-07T07:20:00Z"), "clerk1", "clerk1");
+    }
+
+    @Test
+    void theFirstLetterDecidesTheDirectionOfAValue() {
+        assertThat(PdfReportExporter.startsRtl("2 קרטונים")).isTrue();
+        assertThat(PdfReportExporter.startsRtl("40' HC")).isFalse();
+        assertThat(PdfReportExporter.startsRtl("15/12/2026")).isFalse();
+        assertThat(PdfReportExporter.startsRtl(null)).isFalse();
     }
 }

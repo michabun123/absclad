@@ -28,6 +28,6 @@ public final class TestData {
     }
 
     public static TallyLineRequest line(int no, Integer... counts) {
-        return new TallyLineRequest(no, "CASE", "ACME/" + no, Arrays.asList(counts), 15, 1);
+        return new TallyLineRequest(no, "CASE", "ACME/" + no, Arrays.asList(counts), 1);
     }
 }

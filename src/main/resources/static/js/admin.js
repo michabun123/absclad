@@ -288,7 +288,6 @@ async function renderTypes() {
             <td><input data-f="name" maxlength="60" dir="rtl"></td>
             <td><input data-f="nameEn" maxlength="60" dir="ltr"></td>
             <td><input data-f="nameRu" maxlength="60" dir="ltr"></td>
-            <td><input type="number" data-f="defaultQty" min="1" max="10000" inputmode="numeric"></td>
             <td><input type="number" data-f="sortOrder" min="0" max="9999"></td>
             <td class="center"><input type="checkbox" data-f="active"></td>
             <td class="acts"></td>`;
@@ -305,8 +304,6 @@ async function renderTypes() {
         $('[data-f=name]', tr).placeholder = p ? '' : t('addPackageType');
         $('[data-f=nameEn]', tr).value = p?.nameEn ?? '';
         $('[data-f=nameRu]', tr).value = p?.nameRu ?? '';
-        $('[data-f=defaultQty]', tr).value = p?.defaultQty ?? '';
-        $('[data-f=defaultQty]', tr).placeholder = String(settings.defaultQtyPerLoad);
         $('[data-f=sortOrder]', tr).value = p?.sortOrder ?? '';
         $('[data-f=active]', tr).checked = p?.active ?? true;
         const acts = $('.acts', tr);
@@ -324,7 +321,6 @@ async function saveType(p, tr) {
         nameEn: $('[data-f=nameEn]', tr).value.trim() || null,
         nameRu: $('[data-f=nameRu]', tr).value.trim() || null,
         icon: $('.icon-choose', tr).dataset.icon || null,
-        defaultQty: num('defaultQty'),
         sortOrder: num('sortOrder'),
         active: $('[data-f=active]', tr).checked
     };

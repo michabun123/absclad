@@ -2,6 +2,7 @@ package com.mnjlabs.sclad.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mnjlabs.sclad.TestData;
+import com.lowagie.text.pdf.PdfReader;
 import org.apache.poi.xwpf.extractor.XWPFWordExtractor;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.junit.jupiter.api.BeforeEach;
@@ -61,6 +62,10 @@ class ReportExportControllerTest {
                 .andReturn().getResponse().getContentAsByteArray();
         assertThat(new String(pdf, 0, 5, StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
         assertThat(pdf.length).isGreaterThan(5_000);   // embedded font subset + tables
+        PdfReader reader = new PdfReader(pdf);
+        assertThat(reader.getNumberOfPages()).isEqualTo(1);             // the whole form on one sheet of paper
+        assertThat(reader.getPageSizeWithRotation(1).getWidth()).isEqualTo(595f);      // A4 portrait
+        assertThat(reader.getPageSizeWithRotation(1).getHeight()).isEqualTo(842f);
     }
 
     @Test
@@ -86,6 +91,9 @@ class ReportExportControllerTest {
                 .andReturn().getResponse().getContentAsByteArray();
         try (XWPFDocument doc = new XWPFDocument(new ByteArrayInputStream(docx))) {
             assertThat(doc.getTables()).isNotEmpty();
+            var page = doc.getDocument().getBody().getSectPr().getPgSz();
+            assertThat(page.getW()).hasToString("11906");                // A4 portrait
+            assertThat(page.getH()).hasToString("16838");
             assertThat(doc.getTables().get(0).getCTTbl().getTblPr().isSetBidiVisual()).isTrue();
             assertThat(new XWPFWordExtractor(doc).getText()).contains("דוח טאלי", "קרטון קרוע");
         }

@@ -12,12 +12,12 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Settings the UI needs to build the tally table (active package types, columns, default quantity, photo limit). */
+/** Settings the UI needs to build the tally table (active package types, columns, photo limit). */
 @RestController
 @RequestMapping("/api/v1/settings")
 public class SettingsController {
 
-    public record Settings(List<PackageTypeResponse> packageTypes, int defaultQtyPerLoad, int minColumns, int maxColumns,
+    public record Settings(List<PackageTypeResponse> packageTypes, int minColumns, int maxColumns,
                            int maxPhotos, LocalDate today, boolean mailEnabled) {
     }
 
@@ -35,7 +35,7 @@ public class SettingsController {
 
     @GetMapping
     public Settings get() {
-        return new Settings(packageTypes.active(), props.defaultQtyPerLoad(), props.minColumns(), props.maxColumns(),
+        return new Settings(packageTypes.active(), props.minColumns(), props.maxColumns(),
                 props.maxPhotos(), LocalDate.now(clock), mail.enabled());
     }
 }

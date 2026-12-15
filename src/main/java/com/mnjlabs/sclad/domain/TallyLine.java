@@ -17,7 +17,8 @@ import java.util.Objects;
 
 /**
  * One numbered row of the package table: package type, marks &amp; numbers, the per-load counts
- * ("כמות אריזה" columns), the usual quantity per load and the number of terminal pallets/cages.
+ * ("כמות אריזה" columns) and the number of terminal pallets/cages. Each count column is typed by
+ * hand — loads of the same package type differ (one pallet 32, the next 34).
  */
 @Entity
 @Table(name = "tally_line")
@@ -41,7 +42,6 @@ public class TallyLine {
     @Column(name = "counts", length = 1000)
     private List<Integer> counts = new ArrayList<>();
 
-    private Integer qtyPerLoad;         // packages per load, e.g. 15 — pre-fills new count cells
     private Integer pallets;            // משטחי מסוף / כלובים
 
     /** סה"כ of the row — the sum of all count columns. */
@@ -71,7 +71,6 @@ public class TallyLine {
         this.packageType = other.packageType;
         this.marks = other.marks;
         setCounts(other.counts);
-        this.qtyPerLoad = other.qtyPerLoad;
         this.pallets = other.pallets;
     }
 
@@ -84,8 +83,6 @@ public class TallyLine {
     public void setPackageType(String packageType) { this.packageType = packageType; }
     public String getMarks() { return marks; }
     public void setMarks(String marks) { this.marks = marks; }
-    public Integer getQtyPerLoad() { return qtyPerLoad; }
-    public void setQtyPerLoad(Integer qtyPerLoad) { this.qtyPerLoad = qtyPerLoad; }
     public Integer getPallets() { return pallets; }
     public void setPallets(Integer pallets) { this.pallets = pallets; }
 }

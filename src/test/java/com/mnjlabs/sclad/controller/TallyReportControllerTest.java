@@ -44,7 +44,6 @@ class TallyReportControllerTest {
                 .andExpect(jsonPath("$.totalPackages").value(32))
                 .andExpect(jsonPath("$.createdBy").value("clerk1"))
                 .andExpect(jsonPath("$.lines[0].counts.length()").value(3))
-                .andExpect(jsonPath("$.lines[0].qtyPerLoad").value(15))
                 .andExpect(jsonPath("$.lines[0].packageType").value("CASE"))
                 .andReturn().getResponse().getContentAsString();
         long id = json.readTree(body).get("id").asLong();

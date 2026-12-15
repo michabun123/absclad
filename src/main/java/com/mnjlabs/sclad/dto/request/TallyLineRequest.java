@@ -12,7 +12,6 @@ public record TallyLineRequest(
         @Size(max = 50) String packageType,
         @Size(max = 255) String marks,
         @Size(max = 100) List<@PositiveOrZero Integer> counts,
-        @jakarta.validation.constraints.Positive Integer qtyPerLoad,
         @PositiveOrZero Integer pallets
 ) {
 }

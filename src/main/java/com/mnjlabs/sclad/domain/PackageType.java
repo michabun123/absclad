@@ -34,8 +34,6 @@ public class PackageType {
     @Column(length = 40)
     private String icon;
 
-    private Integer defaultQty;     // packages per load suggested when this type is chosen (null = global default)
-
     @Column(nullable = false)
     private int sortOrder;
 
@@ -53,8 +51,6 @@ public class PackageType {
     public void setNameRu(String nameRu) { this.nameRu = nameRu; }
     public String getIcon() { return icon; }
     public void setIcon(String icon) { this.icon = icon; }
-    public Integer getDefaultQty() { return defaultQty; }
-    public void setDefaultQty(Integer defaultQty) { this.defaultQty = defaultQty; }
     public int getSortOrder() { return sortOrder; }
     public void setSortOrder(int sortOrder) { this.sortOrder = sortOrder; }
     public boolean isActive() { return active; }

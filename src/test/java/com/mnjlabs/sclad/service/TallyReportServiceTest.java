@@ -45,7 +45,7 @@ class TallyReportServiceTest {
 
     private TallyReportService service;
     private final TallyReportMapper mapper = new TallyReportMapper();
-    private final TallyProperties props = new TallyProperties(15, 10, 40, "Asia/Jerusalem", 30);
+    private final TallyProperties props = new TallyProperties(10, 40, "Asia/Jerusalem", 30, "");
     // 2026-12-07 09:30 in Israel
     private final Clock clock = Clock.fixed(Instant.parse("2026-12-07T07:30:00Z"), ZoneId.of("Asia/Jerusalem"));
 
@@ -98,7 +98,7 @@ class TallyReportServiceTest {
 
     @Test
     void unknownPackageTypeIsRejected() {
-        var line = new com.mnjlabs.sclad.dto.request.TallyLineRequest(1, "BARREL", null, List.of(1), null, null);
+        var line = new com.mnjlabs.sclad.dto.request.TallyLineRequest(1, "BARREL", null, List.of(1), null);
         var req = TestData.request(null, null, null, List.of(line));
         assertThatThrownBy(() -> service.create(req))
                 .isInstanceOf(BusinessValidationException.class)

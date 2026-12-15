@@ -7,22 +7,24 @@ import java.util.List;
  * and rendered by each {@link ReportExporter}, so PDF and Word always show the same content.
  *
  * @param rtl          true for Hebrew: tables run right-to-left
- * @param lineHeaders  line no, package type, marks, qty/load, count columns 1..n, total, pallets
- * @param lineRows     one row per line, same width as {@code lineHeaders}
- * @param totalsRow    same width as {@code lineHeaders}: label first, totals in the last two cells
+ * @param company      company line of the paper form, may be empty
+ * @param export       direction of the report: false = IMPORT, true = EXPORT
+ * @param header       the 13 fields of the header box, in the order of the paper form
+ * @param sheets       the package table cut into printed sheets of ten count columns (A4 portrait); the first
+ *                     sheet also carries remarks and closing, the others continue the columns
+ * @param closing      nine fields, three per row like the paper form
  * @param photos       damage photos with a ready caption ("Line 2 · torn carton"); empty = no photo page
  */
 public record ReportDocument(
         boolean rtl,
         String title,
-        String subtitle,
+        String company,
+        boolean export,
         String status,
         String page,
         List<Field> header,
-        List<String> lineHeaders,
-        List<List<String>> lineRows,
-        List<String> totalsRow,
-        int countColumns,
+        String packagesTitle,
+        List<Sheet> sheets,
         String remarksTitle,
         List<String> remarkHeaders,
         List<List<String>> remarkRows,
@@ -33,6 +35,14 @@ public record ReportDocument(
         List<Photo> photos
 ) {
     public record Field(String label, String value) {
+    }
+
+    /**
+     * @param headers   line no, package type, marks, ten count columns, total, pallets
+     * @param rows      same width as {@code headers}
+     * @param totalsRow same width as {@code headers}: label first, totals in the last two cells
+     */
+    public record Sheet(List<String> headers, List<List<String>> rows, List<String> totalsRow) {
     }
 
     /** An embedded image; {@code width}/{@code height} in pixels keep the aspect ratio when scaled to fit. */

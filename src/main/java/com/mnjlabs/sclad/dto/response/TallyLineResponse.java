@@ -9,7 +9,6 @@ public record TallyLineResponse(
         List<Integer> counts,
         int total,
         int loads,
-        Integer qtyPerLoad,
         Integer pallets
 ) {
 }

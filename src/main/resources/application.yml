@@ -49,11 +49,11 @@ server:
 
 sclad:
   tally:
-    default-qty-per-load: ${DEFAULT_QTY_PER_LOAD:15}
     min-columns: 10
     max-columns: 40
     zone: ${TALLY_ZONE:Asia/Jerusalem}
     max-photos: ${MAX_PHOTOS:30}          # damage photos per report
+    company-name: ${COMPANY_NAME:Ashdod Bonded Cargo Terminals & Warehouses Ltd.}   # top of the printed form
   mail:
     from: ${MAIL_FROM:}                  # e-mail is off while empty
     from-name: ${MAIL_FROM_NAME:Tally Report}

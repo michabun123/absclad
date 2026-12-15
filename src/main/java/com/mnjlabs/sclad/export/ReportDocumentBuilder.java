@@ -1,6 +1,7 @@
 package com.mnjlabs.sclad.export;
 
 import com.mnjlabs.sclad.config.TallyProperties;
+import com.mnjlabs.sclad.domain.Direction;
 import com.mnjlabs.sclad.dto.response.TallyLineResponse;
 import com.mnjlabs.sclad.dto.response.TallyRemarkResponse;
 import com.mnjlabs.sclad.dto.response.TallyReportResponse;
@@ -14,6 +15,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -23,9 +25,13 @@ import java.util.stream.Stream;
 @Component
 public class ReportDocumentBuilder {
 
-    /** The paper form has 10 count columns and room for about 8 lines: keep the printout looking like it. */
-    static final int MIN_ROWS = 8;
-    static final int MIN_REMARK_ROWS = 3;
+    /** Same size as the paper form: 15 lines, 10 count columns, 7 remark rows on one A4 portrait page. */
+    static final int MIN_ROWS = 15;
+    static final int MIN_REMARK_ROWS = 7;
+    static final int COLUMNS_PER_SHEET = 10;
+    /** Keep "1-23" in one piece and in this order inside a narrow Hebrew column title. */
+    private static final String LTR = "\u200E";
+    private static final String NB_HYPHEN = "\u2011";
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
@@ -49,9 +55,7 @@ public class ReportDocumentBuilder {
         Labels l = new Labels(messages, locale);
         boolean rtl = "he".equals(locale.getLanguage());
 
-        String direction = l.get("label.direction." + r.direction().name());
         String title = l.get("label.title");
-        String subtitle = "TALLY REPORT · " + r.direction().name() + " · " + direction;
         String status = l.get("label.status." + r.status().name()) + " #" + r.id();
         String page = r.pageNumber() == null ? ""
                 : l.get("label.page") + " " + r.pageNumber() + (r.pageCount() == null ? "" : " / " + r.pageCount());
@@ -72,41 +76,7 @@ public class ReportDocumentBuilder {
                 field(l, "unloadingDate", date(r.unloadingDate())));
 
         List<TallyLineResponse> lines = r.lines() == null ? List.of() : r.lines();
-        int widest = lines.stream().mapToInt(x -> x.counts() == null ? 0 : x.counts().size()).max().orElse(0);
-        int countColumns = Math.min(props.maxColumns(), Math.max(props.minColumns(), widest));
-
-        List<String> lineHeaders = new ArrayList<>(List.of(l.get("label.lineNo"), l.get("label.packageType"),
-                l.get("label.marks"), l.get("label.qtyPerLoad")));
-        for (int i = 1; i <= countColumns; i++) {
-            lineHeaders.add(String.valueOf(i));
-        }
-        lineHeaders.add(l.get("label.total"));
-        lineHeaders.add(l.get("label.pallets"));
-
-        List<List<String>> lineRows = new ArrayList<>();
-        int lastLineNo = 0;
-        for (TallyLineResponse line : lines) {
-            List<String> row = new ArrayList<>(List.of(String.valueOf(line.lineNo()), nvl(line.packageType()),
-                    nvl(line.marks()), nvl(line.qtyPerLoad())));
-            for (int i = 0; i < countColumns; i++) {
-                row.add(line.counts() != null && i < line.counts().size() ? nvl(line.counts().get(i)) : "");
-            }
-            row.add(String.valueOf(line.total()));
-            row.add(nvl(line.pallets()));
-            lineRows.add(row);
-            lastLineNo = Math.max(lastLineNo, line.lineNo());
-        }
-        while (lineRows.size() < MIN_ROWS) {
-            List<String> blank = new ArrayList<>();
-            blank.add(String.valueOf(++lastLineNo));
-            Stream.generate(() -> "").limit(lineHeaders.size() - 1L).forEach(blank::add);
-            lineRows.add(blank);
-        }
-        List<String> totalsRow = new ArrayList<>();
-        totalsRow.add(l.get("label.total"));
-        Stream.generate(() -> "").limit(lineHeaders.size() - 3L).forEach(totalsRow::add);
-        totalsRow.add(String.valueOf(r.totalPackages()));
-        totalsRow.add(String.valueOf(r.totalPallets()));
+        List<ReportDocument.Sheet> sheets = sheets(l, lines, r.totalPackages(), r.totalPallets());
 
         List<List<String>> remarkRows = new ArrayList<>();
         List<TallyRemarkResponse> remarks = r.remarks() == null ? List.of() : r.remarks();
@@ -119,9 +89,9 @@ public class ReportDocumentBuilder {
                 field(l, "startTime", time(r.startTime())),
                 field(l, "endTime", time(r.endTime())),
                 field(l, "signature", r.signature()),
+                field(l, "cleaningDone", yesNo(l, r.cleaningDone())),
                 field(l, "closedByName", r.closedByName()),
                 field(l, "closedDate", date(r.closedDate())),
-                field(l, "cleaningDone", yesNo(l, r.cleaningDone())),
                 field(l, "hazmatLabelsRemoved", yesNo(l, r.hazmatLabelsRemoved())),
                 field(l, "weighed", yesNo(l, r.weighed())),
                 field(l, "sorted", yesNo(l, r.sorted())));
@@ -132,10 +102,60 @@ public class ReportDocumentBuilder {
         List<ReportDocument.Photo> photos = images.stream().map(img -> new ReportDocument.Photo(
                 photoCaption(l, img, remarks), img.contentType(), img.data(), img.width(), img.height())).toList();
 
-        return new ReportDocument(rtl, title, subtitle, status, page, header, List.copyOf(lineHeaders), lineRows,
-                totalsRow, countColumns, l.get("label.remarks"),
+        return new ReportDocument(rtl, title, nvl(props.companyName()), r.direction() == Direction.EXPORT, status, page,
+                header, l.get("label.packages"), sheets, l.get("label.remarks"),
                 List.of(l.get("label.serial"), l.get("label.damageRemarks"), l.get("label.quantityRemarks")),
                 remarkRows, l.get("label.closing"), closing, footer, l.get("label.photos"), photos);
+    }
+
+    /**
+     * Ten count columns fit an A4 portrait page. A line with more loads continues on the next sheet (columns 11-20, ...),
+     * as clerks do on paper. Every sheet shows the full row totals; with several sheets the title says what they cover.
+     */
+    private static List<ReportDocument.Sheet> sheets(Labels l, List<TallyLineResponse> lines, int totalPackages, int totalPallets) {
+        int widest = lines.stream().mapToInt(x -> x.counts() == null ? 0 : x.counts().size()).max().orElse(0);
+        int count = Math.max(1, (widest + COLUMNS_PER_SHEET - 1) / COLUMNS_PER_SHEET);
+        String total = l.get("label.total") + (count > 1 ? " " + LTR + "1" + NB_HYPHEN + widest : "");
+        List<ReportDocument.Sheet> sheets = new ArrayList<>();
+        for (int s = 0; s < count; s++) {
+            int from = s * COLUMNS_PER_SHEET;
+            List<String> headers = new ArrayList<>(List.of(l.get("label.lineNo"), l.get("label.packageType"), l.get("label.marks")));
+            for (int i = 1; i <= COLUMNS_PER_SHEET; i++) {
+                headers.add(String.valueOf(from + i));
+            }
+            headers.add(total);
+            headers.add(l.get("label.pallets"));
+
+            // numbered like the form: a gap between used lines stays an empty numbered row
+            List<List<String>> rows = new ArrayList<>();
+            int last = Math.max(MIN_ROWS, lines.stream().mapToInt(TallyLineResponse::lineNo).max().orElse(0));
+            for (int no = 1; no <= last; no++) {
+                int lineNo = no;
+                rows.add(lines.stream().filter(x -> x.lineNo() == lineNo).findFirst()
+                        .map(x -> row(x, from)).orElseGet(() -> blankRow(String.valueOf(lineNo), headers.size())));
+            }
+            List<String> totals = blankRow(l.get("label.total"), headers.size());
+            totals.set(totals.size() - 2, String.valueOf(totalPackages));
+            totals.set(totals.size() - 1, String.valueOf(totalPallets));
+            sheets.add(new ReportDocument.Sheet(List.copyOf(headers), rows, totals));
+        }
+        return sheets;
+    }
+
+    private static List<String> row(TallyLineResponse line, int from) {
+        List<String> row = new ArrayList<>(List.of(String.valueOf(line.lineNo()), nvl(line.packageType()), nvl(line.marks())));
+        for (int i = from; i < from + COLUMNS_PER_SHEET; i++) {
+            row.add(line.counts() != null && i < line.counts().size() ? nvl(line.counts().get(i)) : "");
+        }
+        row.add(String.valueOf(line.total()));
+        row.add(nvl(line.pallets()));
+        return row;
+    }
+
+    private static List<String> blankRow(String first, int width) {
+        List<String> row = new ArrayList<>(Collections.nCopies(width, ""));
+        row.set(0, first);
+        return row;
     }
 
     /** "Line 2 · torn carton": the photo's own caption, else the damage remark of the same line. */

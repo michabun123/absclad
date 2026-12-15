@@ -95,7 +95,6 @@ public class PackageTypeService {
         p.setNameEn(JobRoleService.blankToNull(req.nameEn()));
         p.setNameRu(JobRoleService.blankToNull(req.nameRu()));
         p.setIcon(JobRoleService.blankToNull(req.icon()));
-        p.setDefaultQty(req.defaultQty());
         if (req.sortOrder() != null) {
             p.setSortOrder(req.sortOrder());
         }

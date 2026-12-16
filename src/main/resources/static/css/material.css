@@ -544,6 +544,7 @@ table.tally { border-style: hidden; }
     background: rgba(4,30,73,.1); color: inherit; padding: 0; }
 .chip-x:hover { background: rgba(4,30,73,.22); }
 .chip-x .msr { font-size: 15px; }
+.chip-x.chip-add { background: #e2f5e7; color: #11622a; }
 form.readonly .chip-x, form.readonly .people-input { display: none; }
 form.readonly .field.people { cursor: default; }
 .people-menu { position: absolute; z-index: 25; top: calc(100% + 4px); inset-inline: 0; max-height: 300px; overflow-y: auto;
@@ -552,7 +553,8 @@ form.readonly .field.people { cursor: default; }
 .people-menu li .msr { color: var(--md-primary); width: 24px; }
 .people-menu li.hl, .people-menu li:hover { background: var(--tally-head); }
 .people-menu li.other .msr { color: var(--md-on-surface-variant); }
-.people-menu li.free { font-weight: 500; }
+.people-menu li.free, .people-menu li.employ { font-weight: 500; }
+.people-menu li.employ .msr { color: #1e8e3e; }
 .people-menu li.manage { border-top: 1px solid var(--md-outline-variant); color: var(--md-primary); font-weight: 500; }
 .pm-text { display: flex; flex-direction: column; min-width: 0; }
 .pm-sub { font-size: 11.5px; color: var(--md-on-surface-variant); }

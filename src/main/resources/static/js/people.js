@@ -4,7 +4,8 @@
  * People pickers for מנהל עבודה / מחסנאי / מלגזנים / פועלים.
  * Each field shows the chosen names as chips. Typing suggests employees whose job role fills that field (then all
  * other employees); any free text can be added too. The names are stored as plain text ("Avi, Moshe") in a hidden
- * input, so reports never change when an employee is renamed or deleted later.
+ * input, so reports never change when an employee is renamed or deleted later. A name that is not an employee yet can be
+ * added to the role of its field straight from the list, or later from its chip.
  * Loaded before app.js; uses its helpers ($, api, t, snack, me) only at call time.
  */
 
@@ -30,6 +31,23 @@ function peopleCandidates(field) {
     const active = directory.employees.filter(e => e.active);
     const matching = active.filter(e => e.roleIds.some(id => fieldRoles.has(id)));
     return {matching, others: active.filter(e => !matching.includes(e))};
+}
+
+const isEmployee = name => directory.employees.some(e => sameName(e.fullName, name));
+const cleanName = raw => (raw ?? '').replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
+/** The job role a new person in this field gets (the server takes the same one); undefined when no role fills the field. */
+const fieldRole = field => directory.roles.find(r => r.active && r.reportField === field);
+
+/** A typed name becomes an employee with the role of the field, without a visit to the admin section. */
+async function addEmployeeFromField(box, name) {
+    const reportField = box.dataset.field;
+    try {
+        const saved = await api('/api/v1/employees/from-report', {method: 'POST', body: JSON.stringify({fullName: name, reportField})});
+        directory.employees = [...directory.employees.filter(e => e.id !== saved.id), saved];
+        snack(t('employeeAdded', saved.fullName, fieldRole(reportField)?.name ?? ''));
+        await loadDirectory();
+        renderAllPeople();
+    } catch (e) { snack(e.message, true); }
 }
 
 /** The icon of the employee's role for this field (else any role, else a plain person). */
@@ -60,7 +78,7 @@ function setPeople(box, names) {
 }
 
 function addPerson(box, raw) {
-    const name = (raw ?? '').replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
+    const name = cleanName(raw);
     const input = $('.people-input', box);
     input.value = '';
     if (name) setPeople(box, [...getPeople(box), name]);
@@ -78,6 +96,16 @@ function renderPeopleChips(box) {
         chip.firstElementChild.textContent = personIcon(name, box.dataset.field);
         $('.nm', chip).textContent = name;
         const x = $('.chip-x', chip);
+        const role = fieldRole(box.dataset.field);
+        if (role && !isEmployee(name)) {
+            const add = document.createElement('button');
+            add.type = 'button';
+            add.className = 'chip-x chip-add';
+            add.innerHTML = '<span class="msr">person_add</span>';
+            add.title = add.ariaLabel = `${t('employName', name)} · ${t('employHint', role.name)}`;
+            add.onclick = e => { e.stopPropagation(); addEmployeeFromField(box, name); };
+            x.before(add);
+        }
         x.title = x.ariaLabel = t('removePerson', name);
         x.onclick = e => {
             e.stopPropagation();
@@ -116,8 +144,15 @@ function renderPeopleMenu(box) {
         li.onclick = onPick;
         menu.appendChild(li);
     };
-    if (q && !directory.employees.some(e => sameName(e.fullName, input.value.trim()))) {
-        item('person_add', t('addFree', input.value.trim()), '', () => addPerson(box, input.value), 'free');
+    if (q && !isEmployee(input.value.trim())) {
+        const typed = input.value.trim(), role = fieldRole(box.dataset.field);
+        item('edit', t('addFree', typed), t('addFreeHint'), () => addPerson(box, input.value), 'free');
+        if (role) {
+            item('person_add', t('employName', typed), t('employHint', role.name), () => {
+                addPerson(box, typed);
+                addEmployeeFromField(box, cleanName(typed));
+            }, 'employ');
+        }
     }
     list.forEach(e => item(personIcon(e.fullName, box.dataset.field), e.fullName,
         e.roleIds.map(roleById).filter(Boolean).map(r => r.name).join(' · '), () => addPerson(box, e.fullName),

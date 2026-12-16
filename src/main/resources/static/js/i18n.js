@@ -78,7 +78,7 @@ const I18N = {
         ptSaved: 'סוג האריזה נשמר', ptDeleted: 'סוג האריזה נמחק', confirmDeletePt: 'למחוק את סוג האריזה {0}?',
         icon: 'סמל', chooseIcon: 'בחירת סמל', edit: 'עריכה', cancel: 'ביטול', inactive: 'לא פעיל', order: 'סדר',
         // people pickers
-        typeName: 'הקלדת שם או בחירה', addFree: 'הוספת "{0}"', removePerson: 'הסרת {0}', manageEmployees: 'ניהול עובדים', tooManyNames: 'אין מקום לשמות נוספים בשדה הזה',
+        typeName: 'הקלדת שם או בחירה', addFree: 'הוספת "{0}"', addFreeHint: 'לדוח הזה בלבד', employName: 'הוספת "{0}" לרשימת העובדים', employHint: 'תפקיד: {0}', employeeAdded: '{0} נוסף לרשימת העובדים ({1})', removePerson: 'הסרת {0}', manageEmployees: 'ניהול עובדים', tooManyNames: 'אין מקום לשמות נוספים בשדה הזה',
         // damage photos
         photos: 'תמונות נזק', takePhoto: 'צילום', fromGallery: 'מהגלריה', photoForLine: 'צילום נזק לשורה {0}',
         uploading: 'מעלה תמונה…', photoAdded: 'התמונה נוספה', photoDeleted: 'התמונה נמחקה',
@@ -161,7 +161,7 @@ const I18N = {
         code: 'Code', ptName: 'Name', addPackageType: 'Add package type',
         ptSaved: 'Package type saved', ptDeleted: 'Package type deleted', confirmDeletePt: 'Delete package type {0}?',
         icon: 'Icon', chooseIcon: 'Choose icon', edit: 'Edit', cancel: 'Cancel', inactive: 'Inactive', order: 'Order',
-        typeName: 'Type a name or pick', addFree: 'Add "{0}"', removePerson: 'Remove {0}', manageEmployees: 'Manage employees', tooManyNames: 'No room for more names in this field',
+        typeName: 'Type a name or pick', addFree: 'Add "{0}"', addFreeHint: 'This report only', employName: 'Add "{0}" to the employees', employHint: 'Role: {0}', employeeAdded: '{0} was added to the employees ({1})', removePerson: 'Remove {0}', manageEmployees: 'Manage employees', tooManyNames: 'No room for more names in this field',
         photos: 'Damage photos', takePhoto: 'Camera', fromGallery: 'Gallery', photoForLine: 'Damage photo for line {0}',
         uploading: 'Uploading photo…', photoAdded: 'Photo added', photoDeleted: 'Photo deleted',
         confirmDeletePhoto: 'Delete this photo?', noPhotos: 'No photos — take one from any remarks row or here',
@@ -242,7 +242,7 @@ const I18N = {
         code: 'Код', ptName: 'Название', addPackageType: 'Добавить тип упаковки',
         ptSaved: 'Тип упаковки сохранён', ptDeleted: 'Тип упаковки удалён', confirmDeletePt: 'Удалить тип упаковки {0}?',
         icon: 'Значок', chooseIcon: 'Выбрать значок', edit: 'Изменить', cancel: 'Отмена', inactive: 'Неактивен', order: 'Порядок',
-        typeName: 'Введите имя или выберите', addFree: 'Добавить «{0}»', removePerson: 'Убрать {0}', manageEmployees: 'Сотрудники', tooManyNames: 'В этом поле больше нет места для имён',
+        typeName: 'Введите имя или выберите', addFree: 'Добавить «{0}»', addFreeHint: 'Только для этого отчёта', employName: 'Добавить «{0}» в список сотрудников', employHint: 'Должность: {0}', employeeAdded: '{0} — в списке сотрудников ({1})', removePerson: 'Убрать {0}', manageEmployees: 'Сотрудники', tooManyNames: 'В этом поле больше нет места для имён',
         photos: 'Фото повреждений', takePhoto: 'Камера', fromGallery: 'Галерея', photoForLine: 'Фото повреждения, строка {0}',
         uploading: 'Загрузка фото…', photoAdded: 'Фото добавлено', photoDeleted: 'Фото удалено',
         confirmDeletePhoto: 'Удалить фото?', noPhotos: 'Фото нет — снимите повреждение из строки замечаний или здесь',

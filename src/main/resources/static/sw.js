@@ -9,7 +9,7 @@
  *  - Google Fonts: cache first.
  * Bump VERSION on every release so clients pick up the new shell.
  */
-const VERSION = 'v17';
+const VERSION = 'v18';
 const SHELL = `sclad-shell-${VERSION}`;
 const API = `sclad-api-${VERSION}`;
 const FONTS = 'sclad-fonts';

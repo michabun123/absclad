@@ -5,7 +5,7 @@
  * (BUILD here = VERSION in sw.js; BuildVersionTest keeps the three equal). A phone that still shows an older page
  * would break on elements that page does not have, so the app drops its saved copy and reloads once.
  */
-const BUILD = 'v17';
+const BUILD = 'v18';
 (() => {
     const page = document.querySelector('meta[name="sclad-build"]')?.content;
     if (page === BUILD) { sessionStorage.removeItem('sclad.reloadedFor'); return; }

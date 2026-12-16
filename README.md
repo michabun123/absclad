@@ -130,6 +130,7 @@ Controller → Service → Repository, DTOs (records) at the boundary, construct
 | New report | page 1/1, unloading date = today, storekeeper = signed-in user, start time = now (server, Israel time). |
 | Close tally | end time = now, closing name + signature = signed-in user, closing date = today — only what is still empty. |
 | People | מנהל עבודה / שם מחסנאי take one name, מלגזן/ים / פועלים several. Suggestions = active employees whose job role has that `reportField`; typing also finds the others. Saved as plain text (`"אבי כהן, משה לוי"`), so a report never changes when an employee is renamed or deleted later. |
+| New employee from the field | A typed name that is not an employee yet can be kept for this report only, or added to the employees with the role of that field ("Add … to the employees" in the list, or the green person button on the name). Every signed-in user may do this; changing, switching off and deleting employees stays with the admin. |
 | Photos | Up to `MAX_PHOTOS` (30) per report, JPEG/PNG, ≤8 MB upload; the server re-checks the file type by its bytes and shrinks anything over 2560 px. Closed reports are read-only (409). |
 | Night shifts | End time may be earlier than start time (past midnight). |
 
@@ -339,6 +340,7 @@ Other endpoints:
 | PUT | `/api/v1/users/{id}` | ADMIN | `{"fullName","role","enabled","password"(optional)}` |
 | GET | `/api/v1/employees` | signed in | `[{"id":3,"fullName":"משה לוי","phone":"052-2223344","active":true,"roleIds":[3,4],"createdAt":"…"}]` |
 | POST / PUT | `/api/v1/employees`, `/{id}` | ADMIN | `{"fullName":"משה לוי","phone":"052-2223344","roleIds":[3,4],"active":true}` → 201 / 200; 409 `error.employee.exists`, 404 unknown role |
+| POST | `/api/v1/employees/from-report` | signed in | `{"fullName":"Igor Levin","reportField":"FORKLIFT_OPERATORS"}` → 201 with the employee. Adds a name typed in a report to the first active role of that field; a known employee gets the role in addition. 409 `error.employee.inactive` (switched off by the admin), 404 no role fills the field, 400 empty name |
 | DELETE | `/api/v1/employees/{id}` | ADMIN | 204 (old reports keep the name as text) |
 | GET | `/api/v1/job-roles` | signed in | `[{"id":3,"name":"מלגזן","icon":"forklift","reportField":"FORKLIFT_OPERATORS","sortOrder":30,"active":true,"employees":2}]` |
 | POST / PUT / DELETE | `/api/v1/job-roles`, `/{id}` | ADMIN | `{"name":"טאליסט","icon":"fact_check","reportField":null,"sortOrder":50,"active":true}`; `reportField` ∈ `WORK_MANAGER, STOREKEEPER, FORKLIFT_OPERATORS, WORKERS` or null. Deleting a role removes it from employees |
@@ -530,7 +532,7 @@ without a Docker Hub login).
 | `Could not find or load main class ...plexus.classworlds...` | `MSYS_NO_PATHCONV=1` was exported in Git Bash — set it only for `aws` commands (as `deploy.sh` does) |
 | Overview PDF shows mixed-up Hebrew/English words | Wrap Latin fragments in `<span dir="ltr">` in `content_he.py` and rebuild |
 | `build.py` prints "No Chrome/Edge found" | Install Chrome or Edge, or open the generated `tally-report-system-*.html` and print to PDF |
-| Forklift driver not in the מלגזן/ים suggestions | The employee needs the job role whose "report field" is מלגזן/ים (ניהול → עובדים → edit), or just type the name as free text |
+| Forklift driver not in the מלגזן/ים suggestions | The employee needs the job role whose "report field" is מלגזן/ים (ניהול → עובדים → edit), or type the name in the report and choose "Add … to the employees" |
 | "Package type X is used in N lines" on delete | Untick **active** instead — it disappears from the drop-down but old reports keep it |
 | Photo upload says "only JPEG or PNG" | The phone sent HEIC that the browser could not read — in iPhone settings choose Camera → Formats → Most Compatible, or use "צילום" (the page converts to JPEG) |
 | Photo upload 413 | File over 8 MB — the page shrinks photos first; this only happens through the API |

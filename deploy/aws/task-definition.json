@@ -2,7 +2,7 @@
   "containerDefinitions": [
     {
       "name": "sclad",
-      "image": "876762733422.dkr.ecr.us-east-1.amazonaws.com/mnjlabs/sclad:20261216-2305",
+      "image": "876762733422.dkr.ecr.us-east-1.amazonaws.com/mnjlabs/sclad:20261218-1219",
       "cpu": 0,
       "portMappings": [
         {

@@ -498,8 +498,8 @@ Full resource list, release command and admin password: [`deploy/aws/README.md`]
 
 Release: `deploy/aws/deploy.sh`
 
-Current release (2026-12-16): image `mnjlabs/sclad:20261216-2305`, task definition `sclad:15` (task role `sclad-task-role`),
-service worker / build `v18`, database at Flyway `v9`. E-mail **on** through Amazon SES from `tally@sclad.mnjlabs.com`.
+Current release (2026-12-18): image `mnjlabs/sclad:20261218-1219`, task definition `sclad:16` (task role `sclad-task-role`),
+service worker / build `v19`, database at Flyway `v9`. E-mail **on** through Amazon SES from `tally@sclad.mnjlabs.com`.
 `V9` (v17) deleted the columns `tally_line.qty_per_load` and `package_type.default_qty` for good, so do not roll back to v16:
 it cannot work with this database. RDS snapshot from before the change: `sclad-before-v17-20261215-2225`.
 Footer link: https://bunger.mnjlabs.com/.

@@ -5,7 +5,7 @@
  * (BUILD here = VERSION in sw.js; BuildVersionTest keeps the three equal). A phone that still shows an older page
  * would break on elements that page does not have, so the app drops its saved copy and reloads once.
  */
-const BUILD = 'v18';
+const BUILD = 'v19';
 (() => {
     const page = document.querySelector('meta[name="sclad-build"]')?.content;
     if (page === BUILD) { sessionStorage.removeItem('sclad.reloadedFor'); return; }
@@ -32,7 +32,11 @@ function normaliseSettings(s) {
     return s;
 }
 const packageType = code => settings.packageTypes.find(p => p.code === code);
-let cols = settings.minColumns;
+const DESKTOP = window.matchMedia('(min-width: 1100px)');          // the same width as "v4" in material.css
+const DESKTOP_COLUMNS = 16;
+/** Count columns to start with: 16 on a desktop, the 10 of the paper form on phones and tablets. */
+const startColumns = () => Math.max(settings.minColumns, DESKTOP.matches ? DESKTOP_COLUMNS : 0);
+let cols = startColumns();
 const REMARK_ROWS = 8;
 const YES_NO = ['cleaningDone', 'hazmatLabelsRemoved', 'weighed', 'sorted'];
 const TEXT_FIELDS = ['pageNumber', 'pageCount', 'vesselName', 'workManager', 'containerNumber', 'storekeeperName',
@@ -59,7 +63,8 @@ function buildLines() {
             </tr>`);
     }
     fillPackageTypes();
-    setColumns(settings.minColumns);
+    setColumns(startColumns());
+    DESKTOP.addEventListener('change', () => setColumns(usedColumns() + 1));
 
     body.addEventListener('change', e => {
         if (e.target.dataset.f === 'packageType') recalc();
@@ -101,9 +106,14 @@ function fillPackageTypes() {
     });
 }
 
+/** The last count column with a number in it, over all lines; 0 = nothing is counted. */
+function usedColumns() {
+    return Math.max(0, ...[...document.querySelectorAll('#linesBody tr')].map(tr => rowCounts(tr).findLastIndex(i => i.value !== '') + 1));
+}
+
 /** Re-shapes the table to n count columns, keeping the values already typed. */
 function setColumns(n) {
-    cols = Math.min(Math.max(n, settings.minColumns), settings.maxColumns);
+    cols = Math.min(Math.max(n, startColumns()), settings.maxColumns);
     const head = $('#countHead');
     head.innerHTML = Array.from({length: cols}, (_, i) => `<th class="c-cnt">${i + 1}</th>`).join('')
         + '<th class="c-add"></th><th class="c-tot" data-i18n="total"></th>';
@@ -351,7 +361,7 @@ function fillForm(r, content = r) {
 
     const lines = data.lines ?? [];
     const widest = Math.max(0, ...lines.map(l => (l.counts ?? []).length));
-    setColumns(Math.max(settings.minColumns, widest + 1));
+    setColumns(widest + 1);
     document.querySelectorAll('#linesBody tr').forEach(tr => {
         tr.querySelectorAll('input, select').forEach(i => i.value = '');
         delete $('[data-f=pallets]', tr).dataset.manual;

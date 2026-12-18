@@ -36,7 +36,9 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html, body { margin: 0; height: 100%; }
+html, body { margin: 0; }
+html { height: 100%; }
+body { min-height: 100%; }              /* not height: the app bar is sticky only inside the body, so the body must be as long as the page */
 body {
     font-family: Heebo, Roboto, system-ui, sans-serif;
     background: var(--md-surface);
@@ -930,6 +932,29 @@ body:not(.signed-out) .site-footer.login { display: none; }
         position: sticky; bottom: 0; z-index: 3;
     }
 }
+
+/* ---------- v19: 16 count columns on a desktop, so the other columns are narrower ---------- */
+@media (min-width: 1100px) {
+    .tally .c-marks { min-width: 124px; width: 124px; }
+    #linesTable .c-cnt { min-width: 37px; width: 37px; }
+    #linesTable .c-type { min-width: 104px; }
+    #linesTable .c-pallets { width: 84px; }
+    #linesTable td.cnt input { padding: 0 2px; }
+}
+
+/* ---------- v19: up / down arrows, one tap to the top or the bottom of the page ---------- */
+.scroll-arrows { position: fixed; inset-inline-end: 14px; bottom: 92px; z-index: 7; display: flex; flex-direction: column; gap: 8px; }
+.scroll-arrows button { width: 46px; height: 46px; padding: 0; border: 1px solid var(--md-outline-variant); border-radius: 50%; display: grid; place-items: center;
+    background: var(--surface-1); color: var(--md-primary); box-shadow: var(--elev-3); cursor: pointer; transition: opacity .2s; }
+.scroll-arrows .msr { font-size: 30px; }
+.scroll-arrows button:disabled { opacity: .35; cursor: default; box-shadow: none; }
+.scroll-arrows button:focus-visible { outline: 3px solid var(--md-primary); outline-offset: 2px; }
+body.signed-out .scroll-arrows { display: none; }
+@media (max-width: 640px) {
+    .scroll-arrows { inset-inline-end: 8px; bottom: 124px; }
+    .scroll-arrows button { width: 42px; height: 42px; }
+}
+@media print { .scroll-arrows { display: none !important; } }
 
 /* ---------- v4: dark theme ----------
  * One switch on <html data-theme="dark">. Everything below re-points the design tokens; the rest of

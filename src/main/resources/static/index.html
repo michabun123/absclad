@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="sclad-build" content="v18">
+    <meta name="sclad-build" content="v19">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Tally Report</title>
     <meta name="theme-color" content="#0842a0">
@@ -427,6 +427,10 @@
     <div class="dialog-actions"><button type="button" class="btn filled" id="btnHelpOk"><span data-i18n="gotIt"></span></button></div>
 </dialog>
 
+<div class="scroll-arrows" id="scrollArrows" hidden>
+    <button type="button" id="btnTop" data-i18n-title="goTop" data-i18n-aria="goTop"><span class="msr" aria-hidden="true">keyboard_arrow_up</span></button>
+    <button type="button" id="btnBottom" data-i18n-title="goBottom" data-i18n-aria="goBottom"><span class="msr" aria-hidden="true">keyboard_arrow_down</span></button>
+</div>
 <div class="snackbar" id="snackbar" role="status"></div>
 <script src="js/i18n.js"></script>
 <script src="js/people.js"></script>
@@ -437,6 +441,7 @@
 <script src="js/transfer.js"></script>
 <script src="js/mail.js"></script>
 <script src="js/guide.js"></script>
+<script src="js/scroll.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

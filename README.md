@@ -20,6 +20,8 @@ tally is closed.
 * **Report file (ייצוא / ייבוא):** export a report with its photos to a `.json` file and import it as a new draft —
   see [Export / import a report file](#export--import-a-report-file).
 * **Light / dark theme:** 🌙 / ☀️ in the top bar and on the sign-in card; follows the device until the user chooses.
+* **Floating app bar:** the blue header stays on top of every screen while the page scrolls.
+* **Up / down arrows:** one tap to the top or the bottom of the page (`js/scroll.js`); hidden when the page fits the screen.
 * **Floating table header:** column titles, line numbers and the totals row stay visible while the table scrolls.
 * **Save on the device (שמירה במכשיר):** keep a report only on this phone / computer and send or export it later;
   with no network, **Save** keeps the report on the device automatically and sends it when the connection is back.
@@ -123,8 +125,8 @@ Controller → Service → Repository, DTOs (records) at the boundary, construct
 | What | How |
 |---|---|
 | Package type | Drop-down of the **active** package types from the `package_type` table (managed in ניהול → סוגי אריזה; seeded CASE ארגז, CTN קרטון (V6), PAL משטח, CAGE כלוב, CRADLE עריסה (V7); the **📚 Package types guide** button above the lines (and the ? in the column title) opens a picture guide of CTN, CASE, PAL and CRADLE for new employees; names follow the screen language — admins set the English / Russian names in ניהול → סוגי אריזה), shown as `CODE · name`. First type is pre-selected; choosing a type with its own default quantity (e.g. DRUM = 6) sets the line's quantity per load. Unknown codes are rejected (422); a deactivated type stays valid on old reports. |
-| Counting | Type the number of packages of each load into its own column; every load may have a different number. The **+** button jumps to the next empty column. |
-| Columns | Start at 10 (like the paper); a new column opens when any line reaches the last one, up to 40. Stored as `counts` = `"15,15,,12"`. |
+| Counting | Type the number of packages of each load into its own column; every load may have a different number. The **+** button ("add load") jumps to the next empty column of its line and opens one more column when all are full. |
+| Columns | Start at 10 (like the paper), on a desktop (≥ 1100 px) at 16; a new column opens when any line reaches the last one, up to 40. Stored as `counts` = `"15,15,,12"`. |
 | Pallets / cages | = number of loads on the line, until typed by hand. |
 | Totals | Row total, grand total, total pallets and loads update live. |
 | New report | page 1/1, unloading date = today, storekeeper = signed-in user, start time = now (server, Israel time). |

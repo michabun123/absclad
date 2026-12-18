@@ -121,6 +121,16 @@ class TallyReportServiceTest {
     }
 
     @Test
+    void emptyColumnsAtTheEndAreNotSaved() {
+        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        Integer[] sixteen = new Integer[16];                       // the desktop table, two loads counted
+        sixteen[0] = 5;
+        sixteen[1] = 7;
+        var res = service.create(TestData.request(null, null, null, List.of(TestData.line(1, sixteen))));
+        assertThat(res.lines().get(0).counts()).containsExactly(5, 7);   // otherwise the PDF gets an empty second row
+    }
+
+    @Test
     void createRejectsDuplicateLineNumbers() {
         var req = TestData.request(null, null, null, List.of(TestData.line(1, 1), TestData.line(1, 2)));
         assertThatThrownBy(() -> service.create(req))
